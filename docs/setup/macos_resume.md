@@ -9,7 +9,9 @@
   de iOS 15.0. El proyecto y el `Podfile` mantienen ese mínimo.
 - La build más reciente se firmó desde Terminal en la sesión gráfica de
   la Mac y se instaló sobre `com.example.fitnessApp` en el iPhone 16 por
-  USB. `devicectl` confirmó el lanzamiento. La reproducción de videos en
+  USB. `devicectl` confirmó el lanzamiento de la build con los marcadores
+  de Entreno y Rutina semanal; el usuario dio el visto bueno tras la
+  actualización de la rutina semanal. La reproducción de videos en
   Flutter sigue pendiente.
 - Para preparar otra build, usar `flutter build ios --release
   --dart-define-from-file=dart_defines.local.json` desde `mobile/fitness_app`

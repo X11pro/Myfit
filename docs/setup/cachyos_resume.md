@@ -3,11 +3,16 @@
 ## Estado de reanudación 2026-12-12
 
 - Usar [PROJECT_STATUS.md](../../PROJECT_STATUS.md) como punto de referencia.
-  Con Flutter 3.32.0 se verificaron el análisis, 49 pruebas y 6 recorridos;
+  Con Flutter 3.32.0 se verificaron el análisis, 51 pruebas y 6 recorridos;
   el SDK local puede volver a resolver versiones de dependencias fijadas por Flutter.
 - Chrome carga el código de `extensions/myfit-routine-builder`. Tras
   actualizar la copia Git, recargar **Myfit Routine Builder 0.2.5** en
   `chrome://extensions` para ver el selector y el modo pestaña completa.
+- La app requiere Android API 23 como mínimo por `mobile_scanner`. La APK
+  debug x86_64 con el marcador de Entreno se instaló y abrió en `emulator-5554`;
+  se firmó en la Mac con el certificado debug que ya usaba el emulador,
+  para conservar los datos al instalar con `adb install -r`. El marcador
+  de Rutina semanal requiere una APK nueva en ese AVD.
 - La Mac mini responde en `Mariano@192.168.1.244`; la copia Git es
   `/Volumes/HDD/Github/Myfit`. Para compilar o instalar en el iPhone,
   seguir [la guía de la Mac mini](macos_resume.md).

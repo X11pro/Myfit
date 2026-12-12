@@ -2,12 +2,13 @@
 
 ## Actualización 2026-12-12
 
-La build actualizada con demostraciones y ajustes de Entreno se firmó e instaló
-por USB sobre la app del iPhone 16, y abrió con `devicectl`. Pasaron 49 pruebas
-Flutter y 6 recorridos de interfaz. El backend autenticado de demostraciones
-y los MP4 se verificaron; queda probar reproducción en el teléfono y
-sincronización Chrome → iPhone. Esta instalación sigue siendo una comprobación
-de desarrollo, con el mismo identificador iOS.
+La build actualizada con demostraciones y marcadores de Entreno y Rutina
+semanal se firmó e instaló por USB sobre la app del iPhone 16, y abrió con
+`devicectl`. El usuario dio el visto bueno tras instalar el marcador semanal.
+Pasaron 51 pruebas Flutter y 6 recorridos de interfaz. El marcador de Entreno
+también se probó en el AVD local. El backend autenticado y los enlaces MP4 se
+verificaron; queda probar reproducción en el teléfono y sincronización
+Chrome → iPhone. La instalación iOS es de desarrollo, con el mismo identificador.
 
 ## Duplicados corregidos
 

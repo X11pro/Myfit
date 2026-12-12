@@ -10,10 +10,10 @@ Quiero continuar Myfit exactamente desde el ultimo punto.
 
 Contexto inmediato (2026-12-12; tiene prioridad sobre el historial de abajo):
 - Lee `PROJECT_STATUS.md` y el bloque más reciente de `docs/handoff/current_status.md`.
-- La Release iOS con demostraciones, búsqueda y Drop set se instaló y abrió en iPhone 16 por USB, conservando datos. Falta probar la reproducción y Chrome → iPhone con la misma cuenta OTP.
+- La Release iOS con demostraciones, Drop set y marcadores de Entreno y Rutina semanal se instaló y abrió en iPhone 16 por USB, conservando datos. El marcador semanal se guarda en el dispositivo por rutina y fecha, separado de la plantilla. Falta probar reproducción y Chrome → iPhone con la misma cuenta OTP.
 - La extensión es 0.2.5 y tiene selector del catálogo, filtro por músculo y modo pestaña completa. `exercise-demo` está desplegada; `RAPIDAPI_KEY` pertenece a Supabase, no a Flutter ni al navegador.
 - Mac mini: `Mariano@192.168.1.244`, repo Git `/Volumes/HDD/Github/Myfit`. Para firma iOS, usar Terminal de la sesión gráfica si falla el llavero por SSH.
-- En CachyOS, `flutter analyze --no-pub`, 49 pruebas y 6 recorridos de UI pasaron. Si se usa Android, el emulador es el local `emulator-5554`.
+- En CachyOS, `flutter analyze --no-pub`, 51 pruebas y 6 recorridos de UI pasaron. El usuario comprobó el marcador de Entreno en el `emulator-5554` local. Para comprobar el marcador semanal en ese AVD, actualizar la APK con la firma debug existente de la Mac mini; Android requiere API 23 por `mobile_scanner`.
 
 Contexto histórico:
  - La continuidad más reciente es del 2026-11-18. Se aplicó un rediseño dark minimalista: superficies verde bosque, progreso verde menta y avisos coral. Leer `.agent/plans/2026-11-16-ui-ux-refresh.md`, `.agent/plans/2026-11-17-chrome-routine-builder.md` y `PROJECT_STATUS.md` antes de cambiar UI.

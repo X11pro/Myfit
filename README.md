@@ -18,7 +18,8 @@ Este repositorio ya incluye:
 - Demostraciones de ejercicios con miniaturas y videos de AscendAPI en Flutter y Chrome.
 - Rediseño dark minimalista aplicado a dashboard, onboarding y componentes compartidos.
 - Primera migracion SQL de Supabase con tablas y RLS base.
-- `flutter analyze` limpio, 49 pruebas Flutter y 6 recorridos de interfaz en CachyOS. La última build Release se instaló y abrió en el iPhone 16 físico.
+- Marcadores de completado en Entreno y en los bloques de Rutina semanal.
+- `flutter analyze` limpio, 51 pruebas Flutter y 6 recorridos de interfaz en CachyOS. La última build Release se instaló y abrió en el iPhone 16 físico.
 
 ## Documentacion principal
 

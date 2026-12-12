@@ -2,6 +2,23 @@
 
 ## Seguimiento 2026-12-12
 
+- **Weekly routine:** cada bloque muestra un control de completado. Se puede
+  tocar el bloque entero o el control; el borde menta y el tilde identifican
+  los bloques terminados. La marca queda en el dispositivo para esa fecha y
+  rutina y no altera la plantilla ni su sincronización. Pasaron 51 pruebas
+  Flutter y 6 recorridos Stitch; la Release con el marcador se instaló y
+  abrió en el iPhone 16 sin desinstalar. El usuario dio el visto bueno tras
+  la instalación. La marca semanal vive en preferencias locales y es
+  independiente de las series de la sesión activa.
+- **Marcador de Entreno:** tocar el cuerpo de la tarjeta marca o desmarca
+  todas las series de ese ejercicio en la sesión activa. El borde menta,
+  el tilde y el texto **Completado** aparecen también al marcar la última
+  serie individualmente. La flecha abre los detalles sin cambiar el estado
+  y el marcador no inicia el descanso. El usuario confirmó que funciona
+  en Android. La build instalada en el Pixel 10 Pro tiene el marcador de
+  Entreno; para probar el marcador de Weekly routine allí falta actualizar
+  la APK. `mobile_scanner` exige Android API 23 como mínimo. La actualización
+  del AVD conservó datos al usar el mismo certificado debug de la Mac.
 - **App:** demostraciones con miniatura y MP4 en Entreno y Weekly Routine.
   La búsqueda se abre desde **Ver ejercicio** cuando no hay coincidencia
   directa; muestra el equipo del resultado. `biceps` y `hammer curls`
