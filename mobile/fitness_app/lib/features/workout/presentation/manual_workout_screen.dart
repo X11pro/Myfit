@@ -535,6 +535,7 @@ class _ManualWorkoutScreenState extends ConsumerState<ManualWorkoutScreen> {
                 const SizedBox(height: 16),
                 for (final group in groupedDraftSets.entries)
                   Padding(
+                      key: ValueKey(group.key),
                       padding: const EdgeInsets.only(bottom: 12),
                       child: _ExerciseSetCard(
                           exerciseName: group.key,
@@ -558,6 +559,15 @@ class _ManualWorkoutScreenState extends ConsumerState<ManualWorkoutScreen> {
                           },
                           onToggle: (i) => setState(() {
                                 if (!_completed.remove(i)) _completed.add(i);
+                              }),
+                          onToggleExercise: () => setState(() {
+                                final indices =
+                                    group.value.map((set) => set.key);
+                                if (indices.every(_completed.contains)) {
+                                  _completed.removeAll(indices);
+                                } else {
+                                  _completed.addAll(indices);
+                                }
                               }),
                           onAdd: () =>
                               _openQuickSetDialog(seed: group.value.last.value),
@@ -1891,6 +1901,7 @@ class _ExerciseSetCard extends StatelessWidget {
     required this.onStep,
     required this.onComplete,
     required this.onToggle,
+    required this.onToggleExercise,
     required this.onAdd,
     required this.onRepeat,
     required this.onDropSet,
@@ -1907,6 +1918,7 @@ class _ExerciseSetCard extends StatelessWidget {
   final GymSetEntry? previous;
   final void Function(int, {int? reps, double? weightKg}) onStep;
   final ValueChanged<int> onComplete, onToggle;
+  final VoidCallback onToggleExercise;
   final VoidCallback onAdd;
   final VoidCallback onRepeat;
   final ValueChanged<int> onDropSet, onNote;
@@ -1921,29 +1933,16 @@ class _ExerciseSetCard extends StatelessWidget {
     final theme = Theme.of(context);
     final en = strings.isEnglish;
     final working = sets.where((e) => !completed.contains(e.key)).firstOrNull;
-    return Container(
-      key: ValueKey('exercise-group-$exerciseName'),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: ExpansionTile(
-        initiallyExpanded: expandedInitially,
-        tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-        shape: const RoundedRectangleBorder(),
-        collapsedShape: const RoundedRectangleBorder(),
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(sets.first.value.muscleGroup,
-              style: theme.textTheme.labelSmall
-                  ?.copyWith(color: AppTheme.primary)),
-          Text(exerciseName, style: theme.textTheme.titleLarge)
-        ]),
-        subtitle: Text(
-          _setSummary(),
-          style: theme.textTheme.bodySmall,
-        ),
+    return _ExerciseCardShell(
+      exerciseName: exerciseName,
+      muscleGroup: sets.first.value.muscleGroup,
+      summary: _setSummary(),
+      en: en,
+      isComplete: working == null,
+      expandedInitially: expandedInitially,
+      onToggleComplete: onToggleExercise,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Align(
             alignment: Alignment.centerLeft,
@@ -2075,6 +2074,132 @@ class _ExerciseSetCard extends StatelessWidget {
 
   String _formatWeight(double value) {
     return value == value.roundToDouble() ? value.toInt().toString() : '$value';
+  }
+}
+
+class _ExerciseCardShell extends StatefulWidget {
+  const _ExerciseCardShell({
+    required this.exerciseName,
+    required this.muscleGroup,
+    required this.summary,
+    required this.en,
+    required this.isComplete,
+    required this.expandedInitially,
+    required this.onToggleComplete,
+    required this.body,
+  });
+
+  final String exerciseName, muscleGroup, summary;
+  final bool en, isComplete, expandedInitially;
+  final VoidCallback onToggleComplete;
+  final Widget body;
+
+  @override
+  State<_ExerciseCardShell> createState() => _ExerciseCardShellState();
+}
+
+class _ExerciseCardShellState extends State<_ExerciseCardShell> {
+  final _expansion = ExpansibleController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.expandedInitially) _expansion.expand();
+  }
+
+  @override
+  void dispose() {
+    _expansion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final en = widget.en;
+    final complete = widget.isComplete;
+    final name = widget.exerciseName;
+    final toggleLabel = complete
+        ? (en ? 'Mark exercise as pending' : 'Marcar ejercicio como pendiente')
+        : (en
+            ? 'Mark exercise as complete'
+            : 'Marcar ejercicio como completado');
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(
+        color: complete ? AppTheme.success : theme.colorScheme.outlineVariant,
+        width: complete ? 2 : 1,
+      ),
+    );
+    return Material(
+      key: ValueKey('exercise-group-$name'),
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      color: theme.colorScheme.surface,
+      child: Semantics(
+        label: '$toggleLabel: $name',
+        toggled: complete,
+        explicitChildNodes: true,
+        child: InkWell(
+          onTap: widget.onToggleComplete,
+          child: Expansible(
+            controller: _expansion,
+            maintainState: false,
+            headerBuilder: (context, animation) {
+              final expanded = _expansion.isExpanded;
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+                child: Row(
+                  children: [
+                    Icon(
+                      complete ? Icons.check_circle : Icons.circle_outlined,
+                      size: 20,
+                      color: complete
+                          ? AppTheme.success
+                          : theme.colorScheme.outline,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(widget.muscleGroup,
+                              style: theme.textTheme.labelSmall
+                                  ?.copyWith(color: AppTheme.primary)),
+                          Text(name, style: theme.textTheme.titleLarge),
+                          Text(widget.summary,
+                              style: theme.textTheme.bodySmall),
+                          if (complete)
+                            Text(
+                              en ? 'Completed' : 'Completado',
+                              style: theme.textTheme.labelSmall
+                                  ?.copyWith(color: AppTheme.success),
+                            ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      key: ValueKey('exercise-expand-$name'),
+                      tooltip: expanded
+                          ? (en ? 'Hide sets' : 'Ocultar series')
+                          : (en ? 'Show sets' : 'Ver series'),
+                      onPressed:
+                          expanded ? _expansion.collapse : _expansion.expand,
+                      icon: Icon(
+                          expanded ? Icons.expand_less : Icons.expand_more),
+                    ),
+                  ],
+                ),
+              );
+            },
+            bodyBuilder: (context, animation) => Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+              child: widget.body,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

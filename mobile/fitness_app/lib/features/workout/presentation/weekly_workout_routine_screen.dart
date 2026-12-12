@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import '../../../shared/app_language.dart';
 import '../../../shared/ui/widgets/premium_card.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../application/weekly_workout_routine_controller.dart';
+import '../application/weekly_routine_completion.dart';
 import '../domain/weekly_workout_routine.dart';
 import '../domain/workout_exercise_catalog.dart';
 
@@ -38,6 +41,20 @@ class _WeeklyRoutineState extends ConsumerState<WeeklyWorkoutRoutineScreen> {
     }
   }
 
+  Future<void> _toggleCompletion(String key, bool en) async {
+    try {
+      await ref.read(weeklyRoutineCompletionProvider.notifier).toggle(key);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(en
+              ? 'Could not save the block marker on this device.'
+              : 'No se pudo guardar la marca del bloque en este dispositivo.'),
+        ));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = stringsFor(ref), en = strings.isEnglish;
@@ -46,6 +63,25 @@ class _WeeklyRoutineState extends ConsumerState<WeeklyWorkoutRoutineScreen> {
     final routine = library.activeRoutine;
     final blocks =
         routine?.blocksByWeekday[_day] ?? const <WorkoutRoutineBlock>[];
+    final completion = ref.watch(weeklyRoutineCompletionProvider).valueOrNull;
+    final anchor = widget.request?.date ?? DateTime.now();
+    final selectedDate = DateTime(
+      anchor.year,
+      anchor.month,
+      anchor.day + _day - anchor.weekday,
+    );
+    final completionKeys = <String>[];
+    final occurrences = <String, int>{};
+    for (final block in blocks) {
+      final identity = jsonEncode([
+        selectedDate.toIso8601String(),
+        routine!.id,
+        block.toJson(),
+      ]);
+      final occurrence =
+          occurrences.update(identity, (value) => value + 1, ifAbsent: () => 0);
+      completionKeys.add('$identity:$occurrence');
+    }
     final repeated = duplicateRoutineMovements(blocks);
     final exercises = blocks.expand((block) => block.exercises).toList();
     final sets = exercises.fold<int>(0, (n, e) => n + e.sets);
@@ -243,6 +279,13 @@ class _WeeklyRoutineState extends ConsumerState<WeeklyWorkoutRoutineScreen> {
                               block: block,
                               label: _blockLabel(block.type, strings),
                               en: en,
+                              complete:
+                                  completion?.contains(completionKeys[index]) ??
+                                      false,
+                              onToggleComplete: completion == null
+                                  ? null
+                                  : () => _toggleCompletion(
+                                      completionKeys[index], en),
                               onEdit: _busy
                                   ? null
                                   : () => _once(() => _editBlock(
@@ -822,12 +865,15 @@ class _MovementCard extends StatelessWidget {
       required this.block,
       required this.label,
       required this.en,
+      required this.complete,
+      required this.onToggleComplete,
       this.onEdit,
       this.onRemove});
   final int index;
   final WorkoutRoutineBlock block;
   final String label;
-  final bool en;
+  final bool en, complete;
+  final VoidCallback? onToggleComplete;
   final VoidCallback? onEdit, onRemove;
   @override
   Widget build(BuildContext context) {
@@ -838,110 +884,142 @@ class _MovementCard extends StatelessWidget {
     final uniformRounds = linked &&
         rounds != null &&
         block.exercises.every((exercise) => exercise.sets == rounds);
+    final toggleLabel = complete
+        ? (en ? 'Mark block as pending' : 'Marcar bloque como pendiente')
+        : (en ? 'Mark block as complete' : 'Marcar bloque como completado');
     return Card(
+      key: ValueKey('weekly-routine-block-$index'),
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
         side: BorderSide(
-            color: linked ? accent.withValues(alpha: .38) : AppTheme.border),
+          color: complete
+              ? AppTheme.success
+              : linked
+                  ? accent.withValues(alpha: .38)
+                  : AppTheme.border,
+          width: complete ? 2 : 1,
+        ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 5,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Icon(_blockIcon(block.type), size: 17, color: accent),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: linked
-                          ? accent.withValues(alpha: .14)
-                          : AppTheme.neutral,
-                      borderRadius: BorderRadius.circular(6),
+      child: InkWell(
+        onTap: onToggleComplete,
+        excludeFromSemantics: true,
+        canRequestFocus: false,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 5,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Icon(_blockIcon(block.type), size: 17, color: accent),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: linked
+                            ? accent.withValues(alpha: .14)
+                            : AppTheme.neutral,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 3),
+                        child: Text(
+                            '${en ? 'BLOCK' : 'BLOQUE'} ${index + 1} · $label',
+                            style: t.labelSmall?.copyWith(color: accent)),
+                      ),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 3),
-                      child: Text(
-                          '${en ? 'BLOCK' : 'BLOQUE'} ${index + 1} · $label',
-                          style: t.labelSmall?.copyWith(color: accent)),
-                    ),
-                  ),
-                  if (uniformRounds)
-                    Text(
-                      en
-                          ? '$rounds ${rounds == 1 ? 'round' : 'rounds'}'
-                          : '$rounds ${rounds == 1 ? 'ronda' : 'rondas'}',
-                      style: t.labelSmall,
-                    ),
-                ],
+                    if (uniformRounds)
+                      Text(
+                        en
+                            ? '$rounds ${rounds == 1 ? 'round' : 'rounds'}'
+                            : '$rounds ${rounds == 1 ? 'ronda' : 'rondas'}',
+                        style: t.labelSmall,
+                      ),
+                    if (complete)
+                      Text(
+                        en ? 'Completed' : 'Completado',
+                        style: t.labelSmall?.copyWith(color: AppTheme.success),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            IconButton(
-                tooltip: en ? 'Edit block' : 'Editar bloque',
-                onPressed: onEdit,
-                icon: const Icon(Icons.tune, size: 19)),
-            IconButton(
-                tooltip: en ? 'Remove block' : 'Quitar bloque',
-                onPressed: onRemove,
-                icon: const Icon(Icons.delete_outline,
-                    size: 19, color: AppTheme.tertiary))
+              IconButton(
+                  key: ValueKey('weekly-block-checkbox-$index'),
+                  tooltip: toggleLabel,
+                  onPressed: onToggleComplete,
+                  icon: Icon(
+                    complete ? Icons.check_circle : Icons.circle_outlined,
+                    size: 20,
+                    color: complete ? AppTheme.success : null,
+                  )),
+              IconButton(
+                  tooltip: en ? 'Edit block' : 'Editar bloque',
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.tune, size: 19)),
+              IconButton(
+                  tooltip: en ? 'Remove block' : 'Quitar bloque',
+                  onPressed: onRemove,
+                  icon: const Icon(Icons.delete_outline,
+                      size: 19, color: AppTheme.tertiary))
+            ]),
+            for (final (i, e) in block.exercises.indexed)
+              Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 4 : 8),
+                  child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                          color: AppTheme.backgroundSecondary,
+                          borderRadius: BorderRadius.circular(12)),
+                      child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (linked) ...[
+                              CircleAvatar(
+                                radius: 13,
+                                backgroundColor: accent,
+                                foregroundColor: AppTheme.background,
+                                child: Text(String.fromCharCode(65 + i)),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  Text(e.exerciseName, style: t.titleMedium),
+                                  if (e.muscleGroup.isNotEmpty)
+                                    Text(e.muscleGroup, style: t.bodySmall),
+                                  const SizedBox(height: 6),
+                                  if (linked)
+                                    Text(
+                                        '${uniformRounds ? '' : '${e.sets} × '}${e.reps} ${en ? 'reps' : 'rep.'} · ${e.weightKg} kg',
+                                        style: t.labelMedium
+                                            ?.copyWith(color: accent))
+                                  else
+                                    Wrap(spacing: 6, runSpacing: 6, children: [
+                                      _PlanMetric(
+                                          label: en ? 'Sets' : 'Series',
+                                          value: '${e.sets}'),
+                                      _PlanMetric(
+                                          label: 'Reps', value: '${e.reps}'),
+                                      _PlanMetric(
+                                          label: en ? 'Load' : 'Carga',
+                                          value: '${e.weightKg} kg'),
+                                    ]),
+                                  ExerciseDemoButton(
+                                    exerciseName: e.exerciseName,
+                                    en: en,
+                                  ),
+                                ])),
+                          ]))),
           ]),
-          for (final (i, e) in block.exercises.indexed)
-            Padding(
-                padding: EdgeInsets.only(top: i == 0 ? 4 : 8),
-                child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                        color: AppTheme.backgroundSecondary,
-                        borderRadius: BorderRadius.circular(12)),
-                    child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (linked) ...[
-                            CircleAvatar(
-                              radius: 13,
-                              backgroundColor: accent,
-                              foregroundColor: AppTheme.background,
-                              child: Text(String.fromCharCode(65 + i)),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                          Expanded(
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                Text(e.exerciseName, style: t.titleMedium),
-                                if (e.muscleGroup.isNotEmpty)
-                                  Text(e.muscleGroup, style: t.bodySmall),
-                                const SizedBox(height: 6),
-                                if (linked)
-                                  Text(
-                                      '${uniformRounds ? '' : '${e.sets} × '}${e.reps} ${en ? 'reps' : 'rep.'} · ${e.weightKg} kg',
-                                      style: t.labelMedium
-                                          ?.copyWith(color: accent))
-                                else
-                                  Wrap(spacing: 6, runSpacing: 6, children: [
-                                    _PlanMetric(
-                                        label: en ? 'Sets' : 'Series',
-                                        value: '${e.sets}'),
-                                    _PlanMetric(
-                                        label: 'Reps', value: '${e.reps}'),
-                                    _PlanMetric(
-                                        label: en ? 'Load' : 'Carga',
-                                        value: '${e.weightKg} kg'),
-                                  ]),
-                                ExerciseDemoButton(
-                                  exerciseName: e.exerciseName,
-                                  en: en,
-                                ),
-                              ])),
-                        ]))),
-        ]),
+        ),
       ),
     );
   }

@@ -172,7 +172,8 @@ void main() {
     final card = find
         .byKey(const ValueKey('exercise-group-Incline Barbell Bench Press'));
     await t.ensureVisible(card);
-    await t.tap(card);
+    await t.tap(find
+        .byKey(const ValueKey('exercise-expand-Incline Barbell Bench Press')));
     await t.pumpAndSettle();
     final add = find.descendant(of: card, matching: find.text('Add set'));
     await reveal(add);

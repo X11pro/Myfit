@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fitness_app/features/workout/presentation/manual_workout_screen.dart';
 import 'package:fitness_app/features/workout/domain/weekly_workout_routine.dart';
+import 'package:fitness_app/shared/ui/theme/app_theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +35,7 @@ void main() {
 
     await tester.tap(
       find.byKey(
-        const ValueKey('exercise-group-Flat barbell or dumbbell bench press'),
+        const ValueKey('exercise-expand-Flat barbell or dumbbell bench press'),
       ),
     );
     await tester.pumpAndSettle();
@@ -42,6 +43,51 @@ void main() {
     expect(find.byKey(const ValueKey('quick-set-1-KG')), findsOneWidget);
     expect(find.byKey(const ValueKey('quick-set-2-KG')), findsOneWidget);
     expect(find.byKey(const ValueKey('quick-set-3-KG')), findsOneWidget);
+  });
+
+  testWidgets('tapping the card marks all sets, and the arrow only expands',
+      (tester) async {
+    const name = 'Flat barbell or dumbbell bench press';
+    await tester.binding.setSurfaceSize(const Size(430, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _pumpManualWorkoutScreen(tester);
+    await _addBasicSet(tester, sets: '2');
+
+    final card = find.byKey(const ValueKey('exercise-group-$name'));
+    final arrow = find.byKey(const ValueKey('exercise-expand-$name'));
+    final setOne = find.byKey(const ValueKey('log-set-1'));
+    final setTwo = find.byKey(const ValueKey('log-set-2'));
+    await tester.ensureVisible(card);
+    await tester.tap(find.text(name));
+    await tester.pumpAndSettle();
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Counting down'), findsNothing);
+    final shape = tester.widget<Material>(card).shape as RoundedRectangleBorder;
+    expect(shape.side.color, AppTheme.success);
+    expect(setOne, findsNothing);
+
+    await tester.tap(arrow);
+    await tester.pumpAndSettle();
+    expect(tester.widget<IconButton>(setOne).icon,
+        isA<Icon>().having((icon) => icon.icon, 'icon', Icons.check_circle));
+    expect(tester.widget<IconButton>(setTwo).icon,
+        isA<Icon>().having((icon) => icon.icon, 'icon', Icons.check_circle));
+
+    await tester.tap(setOne);
+    await tester.pumpAndSettle();
+    expect(find.text('Completed'), findsNothing);
+    expect(find.text('Working set · 1'), findsOneWidget);
+
+    await tester.tap(find.text(name));
+    await tester.pumpAndSettle();
+    expect(find.text('Completed'), findsOneWidget);
+    await tester.tap(find.text(name));
+    await tester.pumpAndSettle();
+    expect(find.text('Completed'), findsNothing);
+    expect(
+        tester.widget<IconButton>(setTwo).icon,
+        isA<Icon>()
+            .having((icon) => icon.icon, 'icon', Icons.radio_button_unchecked));
   });
 
   testWidgets('double Add and double Finish produce one set in one session',
@@ -73,7 +119,7 @@ void main() {
 
     await tester.tap(
       find.byKey(
-        const ValueKey('exercise-group-Flat barbell or dumbbell bench press'),
+        const ValueKey('exercise-expand-Flat barbell or dumbbell bench press'),
       ),
     );
     await tester.pumpAndSettle();
@@ -93,7 +139,7 @@ void main() {
     await _pumpManualWorkoutScreen(tester);
     await _addBasicSet(tester, sets: '2');
     await tester.tap(find.byKey(
-      const ValueKey('exercise-group-Flat barbell or dumbbell bench press'),
+      const ValueKey('exercise-expand-Flat barbell or dumbbell bench press'),
     ));
     await tester.pumpAndSettle();
     expect(find.text('Warm-up'), findsNothing);
@@ -174,7 +220,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(load).onPressed, isNull);
     expect(find.text('flat barbell  or dumbbell bench press'), findsOneWidget);
-    final row = find.byKey(const ValueKey('exercise-group-Cable row'));
+    final row = find.byKey(const ValueKey('exercise-expand-Cable row'));
     await tester.ensureVisible(row);
     await tester.tap(row);
     await tester.pumpAndSettle();
@@ -183,16 +229,12 @@ void main() {
     await tester.enterText(weight, '35');
     await tester.pump();
     final finish = find.byKey(const Key('save-workout-button'));
-    await tester.scrollUntilVisible(
-      finish,
-      -150,
-      scrollable: find
-          .descendant(
-            of: find.byType(ListView).first,
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    FocusManager.instance.primaryFocus?.unfocus();
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(0);
+    await tester.pumpAndSettle();
     await tester.tap(finish);
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
@@ -302,7 +344,7 @@ void main() {
 
     expect(find.text('Cable pullover'), findsOneWidget);
     await tester.tap(
-      find.byKey(const ValueKey('exercise-group-Cable pullover')),
+      find.byKey(const ValueKey('exercise-expand-Cable pullover')),
     );
     await tester.pumpAndSettle();
 
