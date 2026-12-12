@@ -5,6 +5,7 @@
 - `applicationId`: `com.x11pro.myfit`
 - `namespace`: `com.x11pro.myfit`
 - label Android: `Myfit`
+- `minSdk`: API 23 como mínimo, requerido por `mobile_scanner`.
 - `OnBackInvokedCallback` habilitado
 
 ## Antes del primer release real

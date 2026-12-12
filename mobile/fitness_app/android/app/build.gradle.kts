@@ -35,7 +35,7 @@ android {
 
     defaultConfig {
         applicationId = "com.x11pro.myfit"
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 23) // Required by mobile_scanner.
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
