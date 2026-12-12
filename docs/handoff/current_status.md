@@ -1,5 +1,41 @@
 # Estado actual
 
+## Seguimiento 2026-12-12
+
+- **App:** demostraciones con miniatura y MP4 en Entreno y Weekly Routine.
+  La búsqueda se abre desde **Ver ejercicio** cuando no hay coincidencia
+  directa; muestra el equipo del resultado. `biceps` y `hammer curls`
+  ofrecen variantes; el press inclinado o declinado combinado ofrece una
+  demostración relacionada identificada como tal. La vista previa no
+  cambia ejercicios, cargas ni repeticiones guardadas.
+- **Workout:** Drop set marca la serie en curso como completada e inserta
+  la siguiente con 25 % menos de peso y las mismas reps, sin iniciar REST
+  ni alterar los objetivos de las series siguientes. Se retiró Warm-up y
+  se eliminaron los rótulos KG/REPS repetidos dentro de los campos inline.
+- **Chrome 0.2.5:** popup más alto, editor a página completa con traspaso de
+  borrador, **Choose exercise** con 71 ejercicios coincidentes con Flutter,
+  búsqueda y filtro por grupo. La selección conserva series, reps y kg;
+  el guardado en Supabase es explícito.
+- **Backend:** Supabase volvió a `ACTIVE_HEALTHY`. `exercise-demo` fue
+  desplegada en el proyecto Myfit; autentica por Supabase Auth y usa
+  AscendAPI Basic. La clave de prueba está como `RAPIDAPI_KEY` en Supabase.
+  El plan sirve medios con marca de agua y tiene cobertura limitada.
+- **QA:** `flutter analyze --no-pub` limpio, 49 pruebas Flutter y 6
+  recorridos Stitch. En Chromium se ejercitaron el selector y el guardado
+  con datos de prueba, tanto en popup como en pestaña completa. Con una
+  cuenta temporal eliminada al terminar, la función real devolvió la búsqueda
+  de press de banca con barra y MP4 accesibles para ese ejercicio,
+  `Push-ups` y `Plank`; también se comprobaron las variantes de curl y la
+  alternativa declinada. El iPhone 16 físico recibió la última build Release
+  por USB mediante actualización sobre la instalación existente y abrió
+  correctamente. Falta reproducir desde Flutter y confirmar Chrome → iPhone
+  con la misma cuenta OTP.
+- **Entorno:** `/Volumes/HDD/Github/Myfit` es la copia Git de la Mac mini
+  (`Mariano@192.168.1.244`); `/Users/macmini/Projects/Myfit` es un espejo.
+  Xcode 27.2 requiere iOS 15.0 como mínimo; Terminal en la sesión gráfica
+  firmó con el equipo de desarrollo cuando SSH falló en el llavero.
+  Ver [estado de reanudación](../../PROJECT_STATUS.md).
+
 ## Seguimiento 2026-11-22
 
 - **Auditoría previa a release:** se consolidaron las tarjetas y los accesos duplicados de Home, Progress y Nutrición, junto con el formulario de peso y el guardado de comidas. Pasaron 44 pruebas y 6 recorridos de interfaz. La última build, incluida la revisión de Nutrición y de la paleta de rutinas, quedó instalada y abrió en el iPhone 16 físico (Release) y el Galaxy S23+ físico (APK ARM64 de prueba con la firma existente), sin desinstalar ni limpiar datos. [Detalle y pendientes de publicación](../release/first_release_audit.md).

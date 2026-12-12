@@ -14,10 +14,11 @@ Este repositorio ya incluye:
 - App Flutter real generada en `mobile/fitness_app`.
 - Scaffold inicial de `login`, `onboarding` y `dashboard`.
 - Flujos de comida, barcode, foto IA, workout manual, rutinas, progreso y persistencia híbrida guest/cuenta.
-- Extensión Chrome local para construir rutinas semanales y sincronizarlas por Supabase/OTP.
+- [Extensión Chrome 0.2.5](docs/setup/chrome_routine_builder.md) para construir rutinas semanales en popup o pestaña completa, elegir ejercicios y sincronizar por Supabase/OTP.
+- Demostraciones de ejercicios con miniaturas y videos de AscendAPI en Flutter y Chrome.
 - Rediseño dark minimalista aplicado a dashboard, onboarding y componentes compartidos.
 - Primera migracion SQL de Supabase con tablas y RLS base.
-- `flutter analyze` y `flutter test` en verde en el ultimo entorno Windows.
+- `flutter analyze` limpio, 49 pruebas Flutter y 6 recorridos de interfaz en CachyOS. La última build Release se instaló y abrió en el iPhone 16 físico.
 
 ## Documentacion principal
 
@@ -51,7 +52,7 @@ Myfit/
 
 ## Siguientes pasos tecnicos
 
-1. Completar QA visual móvil del rediseño actual.
+1. Verificar la reproducción de demostraciones en iPhone y el guardado de rutinas Chrome → móvil con la misma cuenta.
 2. Preparar firma Android, política de privacidad pública y soporte export/delete.
 3. Consolidar migración guest a cuenta y rehidratación remota.
 4. Continuar con Health Connect/HealthKit después de esos cierres.

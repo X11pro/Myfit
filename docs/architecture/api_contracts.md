@@ -28,6 +28,20 @@
 - `POST /strava/connect`
 - `POST /strava/sync`
 
+### Demostraciones de ejercicios (implementado)
+
+`POST /functions/v1/exercise-demo` requiere una sesión autenticada de
+Supabase. La función llama a AscendAPI desde el backend.
+
+| Entrada JSON | Respuesta |
+| --- | --- |
+| `exerciseName` | `data` con `imageUrl` y `videoUrl` o `null`. Puede incluir `options` (variantes) o `relatedOptions` (movimientos relacionados). |
+| `search` | `matches`, hasta ocho resultados con `id`, `name` y `equipment`. |
+| `previewId` | `data` para un resultado seleccionado, o `null`. |
+
+Los enlaces del proveedor se obtienen al abrir la vista. La función no
+persiste cambios en rutinas ni sesiones.
+
 ## Summary y coach
 
 - `GET /daily-summary?date=`

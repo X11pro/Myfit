@@ -1,5 +1,22 @@
 # Retomar en Mac mini
 
+## Estado verificado el 2026-12-12
+
+- SSH: `Mariano@192.168.1.244`; copia Git: `/Volumes/HDD/Github/Myfit`.
+  `/Users/macmini/Projects/Myfit` es un espejo sin `.git`.
+- Flutter está en `/Users/macmini/development/flutter/bin`; CocoaPods en
+  `/opt/homebrew/bin`. El Xcode verificado es 27.2, cuyo SDK fija un mínimo
+  de iOS 15.0. El proyecto y el `Podfile` mantienen ese mínimo.
+- La build más reciente se firmó desde Terminal en la sesión gráfica de
+  la Mac y se instaló sobre `com.example.fitnessApp` en el iPhone 16 por
+  USB. `devicectl` confirmó el lanzamiento. La reproducción de videos en
+  Flutter sigue pendiente.
+- Para preparar otra build, usar `flutter build ios --release
+  --dart-define-from-file=dart_defines.local.json` desde `mobile/fitness_app`
+  en Terminal de la Mac. Instalar únicamente después de validar la firma
+  con `codesign --verify --deep --strict build/ios/iphoneos/Runner.app` y
+  con el iPhone accesible y desbloqueado.
+
 ## Firma iOS por SSH
 
 CocoaPods está en `/opt/homebrew/bin`. Para compilar desde una shell remota,
@@ -94,12 +111,12 @@ Para compilar esta revisión en la Mac, usar
 Para copiar los cambios fuente a la Mac mini cada 3 segundos, sin crear commits:
 
 ```bash
-./scripts/git/watch_sync_to_macmini.sh Mariano@192.168.0.105 /Users/macmini/Projects/Myfit
+./scripts/git/watch_sync_to_macmini.sh Mariano@192.168.1.244 /Users/macmini/Projects/Myfit
 ```
 
 El watcher mantiene sincronizados los archivos fuente y sus eliminaciones. Excluye `.git`, secretos locales, `build`, `.dart_tool` y artefactos iOS generados. Para detenerlo, usar `Ctrl+C`.
 
-En este equipo los scripts usan por defecto `~/.ssh/id_ed25519_macmini` para conectar a `Mariano@192.168.0.105`. Si la clave cambia, definir `MYFIT_MACMINI_SSH_KEY` antes de ejecutarlos.
+En este equipo los scripts usan por defecto `~/.ssh/id_ed25519_macmini` para conectar a `Mariano@192.168.1.244`. Si la clave cambia, definir `MYFIT_MACMINI_SSH_KEY` antes de ejecutarlos.
 
 Si Myfit ya esta corriendo con `flutter run` en la Mac mini, ejecutar `r` en esa terminal para aplicar hot reload tras los cambios sincronizados. Los cambios que requieren compilacion nativa requieren reiniciar la app.
 

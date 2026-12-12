@@ -1,5 +1,17 @@
 # Retomar en CachyOS
 
+## Estado de reanudación 2026-12-12
+
+- Usar [PROJECT_STATUS.md](../../PROJECT_STATUS.md) como punto de referencia.
+  Con Flutter 3.32.0 se verificaron el análisis, 49 pruebas y 6 recorridos;
+  el SDK local puede volver a resolver versiones de dependencias fijadas por Flutter.
+- Chrome carga el código de `extensions/myfit-routine-builder`. Tras
+  actualizar la copia Git, recargar **Myfit Routine Builder 0.2.5** en
+  `chrome://extensions` para ver el selector y el modo pestaña completa.
+- La Mac mini responde en `Mariano@192.168.1.244`; la copia Git es
+  `/Volumes/HDD/Github/Myfit`. Para compilar o instalar en el iPhone,
+  seguir [la guía de la Mac mini](macos_resume.md).
+
 ## Estado de reanudación 2026-11-19
 
 - El emulador Android a usar es **siempre el local de esta PC**, `emulator-5554` (`Pixel_10_Pro`), no uno remoto.
@@ -408,7 +420,9 @@ cd ../..
 ./scripts/flutter/reinstall_android_debug.sh emulator-5554
 ```
 
-La Mac mini se conecta como `Mariano@192.168.0.105` y usa el repo `/Users/macmini/Projects/Myfit`. La clave local configurada es `~/.ssh/id_ed25519_macmini`.
+La Mac mini se conecta como `Mariano@192.168.1.244`. El watcher apunta al
+espejo `/Users/macmini/Projects/Myfit`; para Git, usar
+`/Volumes/HDD/Github/Myfit`. La clave local es `~/.ssh/id_ed25519_macmini`.
 
 El watcher de sincronizacion fuente ya esta activo como servicio de usuario y replica cada 3 segundos. Verificarlo:
 
@@ -422,5 +436,5 @@ Para iniciarlo otra vez si fuera necesario:
 ```bash
 systemd-run --user --unit=myfit-macmini-sync --collect \
   "$PWD/scripts/git/watch_sync_to_macmini.sh" \
-  Mariano@192.168.0.105 /Users/macmini/Projects/Myfit
+  Mariano@192.168.1.244 /Users/macmini/Projects/Myfit
 ```

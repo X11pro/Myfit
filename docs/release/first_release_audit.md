@@ -1,5 +1,14 @@
 # Auditoría previa a la primera publicación
 
+## Actualización 2026-12-12
+
+La build actualizada con demostraciones y ajustes de Entreno se firmó e instaló
+por USB sobre la app del iPhone 16, y abrió con `devicectl`. Pasaron 49 pruebas
+Flutter y 6 recorridos de interfaz. El backend autenticado de demostraciones
+y los MP4 se verificaron; queda probar reproducción en el teléfono y
+sincronización Chrome → iPhone. Esta instalación sigue siendo una comprobación
+de desarrollo, con el mismo identificador iOS.
+
 ## Duplicados corregidos
 
 - **Home:** se retiraron las tarjetas antiguas sin uso y la línea de proteína que repetía el mismo valor del resumen. El botón principal inicia la sesión; la tarjeta de entrenamiento abre una sesión existente.

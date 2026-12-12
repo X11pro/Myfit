@@ -1,74 +1,53 @@
-# Myfit Project Status
+# Myfit — Estado del proyecto
 
-Actualizado: 2026-11-19.
+Actualizado: 2026-12-12.
 
-## Punto De Reanudacion
+## Punto de reanudación
 
-Myfit tiene una extensión Chrome para construir rutinas semanales en escritorio. Flutter y la extensión comparten un documento remoto de rutinas por usuario autenticado; el almacenamiento local de Flutter permanece como respaldo offline. La primera pasada de UI con superficies azul grisáceas y acentos menta está instalada en los simuladores Android local e iOS de la Mac; falta QA visual y confirmar la sincronización de rutinas con la misma cuenta OTP.
+La build Release de Myfit con demostraciones y los ajustes de Entreno está
+instalada y abrió en el **iPhone 16 físico**. La extensión **Myfit Routine
+Builder 0.2.5** está disponible en `extensions/myfit-routine-builder`; recargarla
+como extensión sin empaquetar en `chrome://extensions`.
 
-## Ultimo Trabajo Hecho
+1. En iPhone, iniciar sesión y comprobar **Entreno → Ver ejercicio** con
+   `Flat barbell bench press`, después probar **Buscar demostraciones** desde
+   un ejercicio sin coincidencia y reproducir el video.
+2. En Chrome, elegir el ejercicio con **Choose exercise**, guardar con
+   **Push Routine to Mobile** y confirmar que aparece en el iPhone con la
+   misma cuenta tras **Edit weekly routine → Reload routines**.
+3. Cerrar la QA autenticada y los [pendientes de publicación](docs/release/first_release_audit.md):
+   firma de distribución, identificador iOS, privacidad y soporte. Consolidar
+   la migración de invitado a cuenta antes de Health Connect y HealthKit.
 
-- Se actualizó el tema compartido, la jerarquía de secciones y la extensión Chrome para usar la misma paleta. El dashboard ya no muestra una variación de peso fija ficticia; muestra la acción de registrar peso.
-- Android se compiló en la Mac y se instaló en el emulador **local** `emulator-5554`; iOS se compiló e inició en el simulador de la Mac. Falta revisión visual, accesibilidad y texto grande.
-- El tema global usa superficies verde bosque oscuras, verde menta para progreso y coral para avisos/energía.
-- El dashboard se reorganizó para priorizar balance, macros, acciones rápidas, actividad y métricas secundarias.
-- Onboarding, tarjetas compartidas, campos, botones y barra superior usan el mismo sistema visual; la barra superior muestra una única acción de más opciones.
-- La navegación inferior mantiene cuatro destinos: inicio, entreno, nutrición y progreso.
-- El flujo OTP cuenta con verificación de seis dígitos y reenvío con espera.
-- El workout manual resume cada ejercicio en una tarjeta desplegable; al abrirlo, muestra sus sets y controles rápidos.
-- `KG` y `REPS` se editan directamente en cada set.
-- El dialogo detallado sigue disponible para ejercicio, grupo muscular, RPE y acciones secundarias.
-- El onboarding recoge perfil energético: peso, altura, fecha de nacimiento, sexo opcional y actividad diaria baja/media/media-alta/alta. El dashboard usa Mifflin-St Jeor cuando el perfil está completo; conserva el cálculo previo como fallback.
-- El perfil energético completo es obligatorio antes del dashboard, tanto después de OTP como en modo guest. Se puede editar después tocando la tarjeta de gasto diario estimado.
-- Se agregaron los mapas `docs/product/app_roadmap_visual.md` y `docs/product/function_family_tree.md`.
-- El plan de este trabajo es `.agent/plans/2026-11-16-ui-ux-refresh.md`.
-- La nueva implementación está descrita en `.agent/plans/2026-11-17-chrome-routine-builder.md`.
-- La extensión está en `extensions/myfit-routine-builder`; usa OTP, no usa claves privilegiadas y permite editar bloques normales, superseries y trisets de lunes a domingo.
-- Las migraciones remotas pendientes se aplicaron al proyecto Supabase `cyecalxewqcyxxglxloa`, incluida `20261117_000004_workout_routines.sql`, que crea `public.workout_routines` con RLS.
-- La guía de instalación y conexión está en `docs/setup/chrome_routine_builder.md`.
-- La extensión está en versión `0.1.1`: renueva su sesión Supabase al abrirse y, si la renovación falla, vuelve al formulario OTP. También acepta la respuesta vacía exitosa de Supabase al guardar rutinas.
-- La app expone ahora un botón visible `Edit weekly routine` desde `Manual workout`. La pantalla `Weekly routine` incluye `Reload routines`, que vuelve a descargar la biblioteca desde Supabase bajo demanda.
-- Tras verificar correctamente un OTP, el login navega explícitamente a onboarding; el router redirige perfiles ya completos al dashboard. Esto evita que la pantalla de código parezca no responder mientras se actualiza la sesión asíncrona.
-- El sexto dígito OTP ahora verifica automáticamente, cierra el teclado y muestra carga o error visible en la pantalla.
-- Inglés usa locale `en_GB` y fechas visibles `DD/MM/YYYY`; ISO continúa reservado para claves y persistencia.
+## Qué quedó implementado
 
-## Estado iOS
+- **Entreno:** Drop set completa la serie actual y añade una serie editable
+  con el mismo número de repeticiones y un 25 % menos de peso, sin iniciar el
+  descanso. Se quitó Warm-up y los campos de la tabla conservan solo los
+  rótulos de columna KG/REPS.
+- **Demostraciones:** miniatura y MP4 a demanda desde Entreno, Weekly Routine
+  y el editor Chrome. La Edge Function `exercise-demo` está desplegada en
+  Supabase y requiere una sesión autenticada. Flutter ofrece búsqueda por
+  nombre; la cobertura depende de AscendAPI Basic. Un movimiento relacionado
+  se identifica como tal y no reemplaza el ejercicio de la rutina.
+- **Chrome 0.2.5:** selector de los 71 ejercicios del catálogo de Myfit,
+  filtro por músculo, nombres personalizados y **Open in tab**, que
+  conserva el borrador y el día si hay cambios sin guardar.
+- **Firma iOS:** iOS mínimo 15.0; el equipo de desarrollo está configurado
+  para Debug, Profile y Release. La instalación física es de desarrollo
+  en configuración Release (`com.example.fitnessApp`).
 
-- El 2026-11-18 se compiló y firmó una build Release para `Mariano's iPhone` (iPhone 16, UDID `00008140-0002313E1141801C`) usando el equipo `33SY9X526C`; `xcrun devicectl` confirmó su instalación como `com.example.fitnessApp`.
-- El lanzamiento remoto falló únicamente porque el teléfono estaba bloqueado. Desbloquearlo y abrir Myfit desde el icono: una build Release no requiere Flutter conectado.
-- El 2026-10-12 Myfit compiló, instaló e inició en `iPhone 18 Pro` Simulator (`AB8AD4CB-BE80-4011-B664-3B062DC0EB07`).
-- Supabase inicializó correctamente.
-- La sesión de depuración se desconectó tras iniciar (`The Dart compiler exited unexpectedly`), sin error de build. Confirmar visualmente la app y el hot reload antes de considerar iOS validado.
-- Falta bundle identifier definitivo, firma y QA iOS real.
+## Verificación y entorno
 
-## Verificaciones
-
-Desde `mobile/fitness_app` pasó el 2026-11-18:
-
-```bash
-flutter test test/features/workout/manual_workout_controller_test.dart
-```
-
-`node --check` pasó para `popup.js` y `options.js`; `git diff --check` también pasó. En este entorno, `flutter analyze` queda bloqueado por dos errores preexistentes en `onboarding_screen.dart` (`DropdownButtonFormField.initialValue` no está disponible en la versión local de Flutter); no fueron introducidos por la sincronización de rutinas.
-
-## Estado Android
-
-- El AVD `Pixel_10_Pro` arrancó como `emulator-5554` (Android 17, API 37).
-- La app se compiló, instaló y abrió correctamente con `flutter run -d emulator-5554 --no-resident`.
-- La compilación muestra avisos no bloqueantes de compatibilidad futura de Kotlin/Flutter.
-
-## Siguiente Paso
-
-1. Revisar la nueva UI en el emulador Android local y el simulador iOS de la Mac; recargar la extensión en `chrome://extensions` y revisar su apariencia.
-2. Autenticarse en el móvil con el mismo email OTP de Chrome y abrir `Manual workout` → `Edit weekly routine` → `Reload routines` para confirmar la sincronización.
-3. Si no aparece, comprobar el usuario de Supabase y los `dart-define` de la build móvil antes de cambiar el modelo de sincronización.
-4. Hacer QA visual del dashboard, onboarding, comida y workout en Android e iOS; después preparar firma Android, privacy policy pública y soporte para export/delete.
-
-## Notas De Git
-
-- La entrega de UI, OTP, iconos y continuidad está publicada en `eeea9bd Refresh dark UI and continuity`.
-- Hay cambios previos no relacionados junto con el rediseño, iconos iOS, OTP y Android. No hacer reversiones masivas.
-- `.agent/skills/impeccable/` queda intencionalmente sin seguimiento: fue generado por una inicialización externa y no forma parte de Myfit.
-- No versionar `mobile/fitness_app/dart_defines.local.json` ni secretos.
-- Los ajustes de Xcode ahora se incluyen para preservar la firma Release del equipo `33SY9X526C` usada en el iPhone físico.
-- Los commits recientes publicados son `c6f0238 Refresh expired extension sessions`, `5a52fdd Handle empty routine save responses` y `7fb7afc Add manual routine refresh action`.
+- `flutter analyze --no-pub`: limpio; 49 pruebas Flutter y 6 recorridos
+  de interfaz pasaron. Chromium: selector de ejercicios probado en popup
+  y pestaña completa; Supabase real: búsqueda y enlaces MP4 comprobados.
+- Build Release firmada, actualización sin borrar datos y arranque
+  confirmados el 2026-12-12 en el iPhone 16 por USB con `devicectl`. La
+  reproducción en el teléfono y la sincronización Chrome → iPhone con
+  cuenta real siguen pendientes.
+- Git de la Mac mini: `/Volumes/HDD/Github/Myfit`. La sesión gráfica de
+  Terminal firmó la build después de que `codesign` falló por SSH.
+  [Guía Mac mini](docs/setup/macos_resume.md) ·
+  [Guía Chrome](docs/setup/chrome_routine_builder.md) ·
+  [Historial técnico](docs/handoff/current_status.md).

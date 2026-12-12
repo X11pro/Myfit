@@ -46,11 +46,11 @@ Do not wait for the user to restate the workflow once `AMARILLO` appears.
 If the user writes the keyword `EMU` in uppercase, treat it as an Android emulator and Mac mini handoff instruction:
 
 - Start the Android AVD with `flutter emulators --launch Pixel_10_Pro` from `mobile/fitness_app` and wait until `flutter devices` reports `emulator-5554` online.
-- The configured Mac mini SSH destination is `Mariano@192.168.0.105`, with repository path `/Users/macmini/Projects/Myfit`. Its local name is `Marianos-Mini`.
+- The current Mac mini SSH destination is `Mariano@192.168.1.244`. Its local name is `Marianos-Mini`. The Git repository is `/Volumes/HDD/Github/Myfit`; `/Users/macmini/Projects/Myfit` is a source mirror.
 - The configured SSH identity is `~/.ssh/id_ed25519_macmini`; both Mac mini synchronization scripts use it by default. Override it only through `MYFIT_MACMINI_SSH_KEY` when needed.
-- Run `scripts/git/sync_to_macmini.sh Mariano@192.168.0.105 /Users/macmini/Projects/Myfit` when a committed Git synchronization is required. The script refuses a dirty worktree and never creates commits automatically.
-- Start `scripts/git/watch_sync_to_macmini.sh Mariano@192.168.0.105 /Users/macmini/Projects/Myfit` in the background. It mirrors source changes to the Mac mini every 3 seconds without syncing secrets or generated artifacts.
-- Provide the Mac mini command `open -a Simulator` to open the iOS Simulator, followed by `flutter run -d ios` from `/Users/macmini/Projects/Myfit/mobile/fitness_app` to launch Myfit.
+- Run `scripts/git/sync_to_macmini.sh Mariano@192.168.1.244 /Volumes/HDD/Github/Myfit` when a committed Git synchronization is required. The script refuses a dirty worktree and never creates commits automatically.
+- Start `scripts/git/watch_sync_to_macmini.sh Mariano@192.168.1.244 /Users/macmini/Projects/Myfit` in the background. It mirrors source changes to the Mac mini every 3 seconds without syncing secrets or generated artifacts.
+- Provide the Mac mini command `open -a Simulator` to open the iOS Simulator, followed by `flutter run -d ios --dart-define-from-file=dart_defines.local.json` from `/Volumes/HDD/Github/Myfit/mobile/fitness_app` to launch Myfit. See `docs/setup/macos_resume.md` for the headless alternative if Simulator is unavailable.
 
 ## Current repository state
 
@@ -59,6 +59,7 @@ If the user writes the keyword `EMU` in uppercase, treat it as an Android emulat
 - App state uses `Riverpod` with guest profile persisted locally via `shared_preferences`.
 - Supabase project is connected and initial migrations were already applied remotely.
 - Shared catalog and meal-photo AI backends exist via `backend/supabase/functions/food-catalog-upsert` and `backend/supabase/functions/meal-photo-analyze`.
+- Workout demonstrations use `backend/supabase/functions/exercise-demo`, with AscendAPI credentials held in Supabase. Flutter and the Chrome routine builder share the routine shape; previews do not rewrite workouts.
 - Latest known local checks passed in CachyOS: `flutter analyze`, `flutter test`.
 
 ## Product priorities
