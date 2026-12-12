@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'workout_editor_dialog.dart';
+import 'exercise_demo_button.dart';
 import '../../../shared/ui/theme/app_theme.dart';
 import '../../../shared/widgets/myfit_bottom_nav.dart';
 
@@ -152,7 +153,7 @@ class _WeeklyRoutineState extends ConsumerState<WeeklyWorkoutRoutineScreen> {
                                 PopupMenuItem(
                                     value: 'delete',
                                     child: Text(strings.deleteRoutineButton))
-                              ])
+                              ]),
                   ]),
                   if (routine != null) ...[
                     const SizedBox(height: 12),
@@ -933,7 +934,11 @@ class _MovementCard extends StatelessWidget {
                                     _PlanMetric(
                                         label: en ? 'Load' : 'Carga',
                                         value: '${e.weightKg} kg'),
-                                  ])
+                                  ]),
+                                ExerciseDemoButton(
+                                  exerciseName: e.exerciseName,
+                                  en: en,
+                                ),
                               ])),
                         ]))),
         ]),

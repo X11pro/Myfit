@@ -14,6 +14,7 @@
         </svg></span> Myfit <span class="builder-tag">Builder</span></h1>
         <div class="top-actions">
           <span id="cloud-state" class="pill" hidden></span>
+          <button id="open-full-editor" class="secondary-button" type="button" aria-label="Open editor in a tab" title="Open editor in a tab">↗ Open in tab</button>
           <button id="open-settings" class="icon-button" type="button" aria-label="Connection settings" title="Connection settings">⚙</button>
           <button id="sign-out" class="icon-button" type="button" aria-label="Sign out" title="Sign out" hidden>⇥</button>
         </div>
@@ -82,7 +83,29 @@
           </div>
         </form>
       </dialog>
+      <dialog id="exercise-picker" aria-labelledby="exercise-picker-title">
+        <h2 id="exercise-picker-title">Choose an exercise</h2>
+        <label for="exercise-picker-search">Search exercises</label>
+        <input id="exercise-picker-search" type="search" placeholder="e.g. bench press" autofocus>
+        <label for="exercise-picker-group">Muscle group</label>
+        <select id="exercise-picker-group">
+          <option value="">All muscle groups</option>
+        </select>
+        <div id="exercise-picker-results"></div>
+        <form class="dialog-actions" method="dialog">
+          <button class="secondary-button">Cancel</button>
+        </form>
+      </dialog>
+      <dialog id="exercise-demo-dialog" aria-labelledby="exercise-demo-title">
+        <h2 id="exercise-demo-title"></h2>
+        <p id="exercise-demo-status" role="status"></p>
+        <div id="exercise-demo-media"></div>
+        <form method="dialog" class="dialog-actions">
+          <button class="secondary-button" autofocus>Close</button>
+        </form>
+      </dialog>
     </main>
+    <script src="exercise-catalog.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

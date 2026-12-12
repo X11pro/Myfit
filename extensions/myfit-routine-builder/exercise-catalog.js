@@ -1,0 +1,55 @@
+// Keep these names aligned with Flutter's workout_exercise_catalog.dart.
+const exerciseCatalog = {
+  Chest: [
+    'Flat barbell or dumbbell bench press',
+    'Flat barbell bench press',
+    'Incline barbell or dumbbell bench press',
+    'Decline barbell or dumbbell bench press',
+    'Flat chest press machine',
+    'Incline chest press machine',
+    'Decline chest press machine',
+    'Dips (parallel bars, slight forward lean)',
+    'Push-ups',
+    'Flat dumbbell flyes',
+    'Incline dumbbell flyes',
+    'Decline dumbbell flyes',
+    'Pec deck machine',
+    'Cable crossovers/cable flyes',
+  ],
+  Back: [
+    'Pull-ups', 'Chin-ups', 'Lat pull-downs',
+    'Bent over barbell or dumbbell rows', 'T-bar rows', 'Seated cable rows',
+    'Chest supported barbell or dumbbell rows', 'Chest supported machine rows',
+    'Inverted rows', 'Barbell, dumbbell or machine shrugs',
+  ],
+  Legs: [
+    'Barbell squat', 'Front squat', 'Leg press', 'Romanian deadlift',
+    'Leg extension', 'Lying leg curl', 'Bulgarian split squat', 'Walking lunge',
+    'Hack squat', 'Hip thrust',
+  ],
+  Shoulders: [
+    'Seated overhead barbell or dumbbell press',
+    'Standing overhead barbell or dumbbell press', 'Overhead machine press',
+    'Arnold press', 'Barbell, dumbbell or machine upright rows',
+    'Dumbbell, cable or machine lateral raises',
+    'Dumbbell, cable or machine front raises',
+    'Barbell, dumbbell or machine rear delt rows, raises or flyes',
+  ],
+  Biceps: [
+    'Standing barbell or dumbbell curls', 'Barbell or dumbbell preacher curls',
+    'Seated dumbbell curls', 'Incline dumbbell curls', 'Hammer curls',
+    'Concentration curls', 'Cable curls', 'Biceps curl machine',
+  ],
+  Triceps: [
+    'Dips (parallel bars, elbows close)', 'Flat close grip bench press',
+    'Decline close grip bench press', 'Close grip push-ups',
+    'Lying barbell or dumbbell triceps extensions', 'Skull crushers',
+    'Overhead barbell or dumbbell triceps extensions', 'Cable press-downs',
+    'Bench dips',
+  ],
+  Core: ['Plank', 'Crunch', 'Hanging knee raise', 'Cable crunch', 'Russian twist', 'Ab wheel rollout'],
+  Calves: [
+    'Standing calf raise', 'Seated calf raise', 'Donkey calf raise',
+    'Single-leg calf raise', 'Calf press on leg press', 'Jump rope',
+  ],
+};

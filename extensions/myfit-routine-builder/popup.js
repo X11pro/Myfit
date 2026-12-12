@@ -7,6 +7,7 @@ let library = emptyLibrary();
 let selectedDay = (new Date().getDay() + 6) % 7 + 1;
 let saving = false;
 let revision = 0;
+let savedRevision = 0;
 let pendingEmail = '';
 
 const $ = (selector) => document.querySelector(selector);
@@ -14,6 +15,14 @@ const status = $('#status');
 const setupView = $('#setup-view');
 const authView = $('#auth-view');
 const builderView = $('#builder-view');
+const openFullEditor = $('#open-full-editor');
+const pageParams = new URLSearchParams(location.search);
+const fullPage = pageParams.get('view') === 'full';
+const requestedDay = Number(pageParams.get('day'));
+const validRequestedDay = fullPage && Number.isInteger(requestedDay) &&
+  requestedDay >= 1 && requestedDay <= weekdays.length;
+document.body.classList.toggle('full-page', fullPage);
+openFullEditor.hidden = fullPage;
 
 function showStatus(message, isError = false) {
   status.textContent = message;
@@ -76,11 +85,27 @@ async function clearExpiredSession() {
 
 async function loadLibrary() {
   const userId = session.user.id;
+  const draftId = fullPage ? pageParams.get('draft') : null;
+  if (draftId && /^[0-9a-f-]{36}$/.test(draftId)) {
+    const key = `routine-editor-draft:${draftId}`;
+    const { [key]: draft } = await chrome.storage.session.get(key);
+    if (draft?.userId === userId) {
+      await chrome.storage.session.remove(key);
+      library = draft.library;
+      selectedDay = draft.selectedDay;
+      normalizeLibrary();
+      changed();
+      renderBuilder();
+      return;
+    }
+  }
   const rows = await request(`/rest/v1/workout_routines?select=library&user_id=eq.${encodeURIComponent(userId)}`);
   library = rows[0]?.library || emptyLibrary();
   if (!library.routines.length) createRoutine('My routine');
   normalizeLibrary();
-  if (!currentBlocks().length) {
+  if (validRequestedDay) {
+    selectedDay = requestedDay;
+  } else if (!currentBlocks().length) {
     selectedDay = weekdays.findIndex((_, i) => activeRoutine().days[i + 1]?.length) + 1 || selectedDay;
   }
   setCloudState('Cloud ready');
@@ -171,6 +196,138 @@ function text(tag, value, className) {
   return element;
 }
 
+const demoDialog = $('#exercise-demo-dialog');
+const demoMedia = $('#exercise-demo-media');
+const demoStatus = $('#exercise-demo-status');
+const exercisePicker = $('#exercise-picker');
+const pickerSearch = $('#exercise-picker-search');
+const pickerGroup = $('#exercise-picker-group');
+const pickerResults = $('#exercise-picker-results');
+let onPickExercise;
+let demoRequest;
+
+for (const group of Object.keys(exerciseCatalog)) {
+  pickerGroup.append(new Option(group, group));
+}
+
+function renderExerciseChoices() {
+  const terms = pickerSearch.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const groups = pickerGroup.value ? [pickerGroup.value] : Object.keys(exerciseCatalog);
+  const choices = [];
+  for (const group of groups) {
+    for (const name of exerciseCatalog[group]) {
+      const searchable = `${name} ${group}`.toLowerCase();
+      if (!terms.every(term => searchable.includes(term))) continue;
+      const choice = button('', 'secondary-button exercise-picker-option', () => {
+        onPickExercise(name, group);
+        exercisePicker.close();
+      });
+      choice.append(text('span', name), text('small', group));
+      choices.push(choice);
+    }
+  }
+  pickerResults.replaceChildren(...choices);
+  pickerResults.scrollTop = 0;
+  if (!choices.length) {
+    const empty = text('p', 'No matches. Try another name or enter a custom exercise in the editor.');
+    empty.setAttribute('role', 'status');
+    pickerResults.append(empty);
+  }
+}
+
+pickerSearch.addEventListener('input', renderExerciseChoices);
+pickerGroup.addEventListener('change', renderExerciseChoices);
+exercisePicker.addEventListener('close', () => {
+  if (!exercisePicker.open) onPickExercise = undefined;
+});
+
+function showExercisePicker(exercise, onSelect) {
+  onPickExercise = onSelect;
+  pickerSearch.value = '';
+  pickerGroup.value = Object.keys(exerciseCatalog)
+    .find(group => group.toLowerCase() === exercise.muscleGroup?.trim().toLowerCase()) || '';
+  renderExerciseChoices();
+  exercisePicker.showModal();
+}
+
+function clearExerciseDemo() {
+  demoRequest?.abort();
+  demoMedia.querySelector('video')?.pause();
+  demoMedia.replaceChildren();
+}
+
+demoDialog.addEventListener('close', () => {
+  if (!demoDialog.open) clearExerciseDemo();
+});
+demoDialog.querySelector('form').addEventListener('submit', () => {
+  clearExerciseDemo();
+});
+
+function showExerciseDemo(name, useExercise) {
+  name = name.trim();
+  if (!name || demoDialog.open) return;
+  demoDialog.showModal();
+  loadExerciseDemo(name, useExercise);
+}
+
+async function loadExerciseDemo(name, useExercise, selectedOption = false) {
+  clearExerciseDemo();
+  const controller = new AbortController();
+  demoRequest = controller;
+  $('#exercise-demo-title').textContent = name;
+  demoStatus.textContent = 'Loading demonstration…';
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const result = await request('/functions/v1/exercise-demo', {
+      method: 'POST',
+      body: JSON.stringify({ exerciseName: name }),
+      signal: controller.signal,
+    });
+    if (!demoDialog.open || demoRequest !== controller) return;
+    const related = Array.isArray(result?.relatedOptions) && result.relatedOptions.length > 0;
+    const options = related ? result.relatedOptions : result?.options;
+    if (Array.isArray(options) && options.length) {
+      demoStatus.textContent = related
+        ? 'No exact demonstration. You can preview this related movement:'
+        : 'Choose the movement you want to see.';
+      for (const option of options) {
+        demoMedia.append(button(option, 'secondary-button', () => {
+          loadExerciseDemo(option, useExercise, !related);
+        }));
+      }
+      demoMedia.querySelector('button')?.focus();
+      return;
+    }
+    if (!result?.data?.videoUrl) {
+      demoStatus.textContent = 'No demonstration for this exercise yet.';
+      return;
+    }
+    const video = document.createElement('video');
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'none';
+    if (result.data.imageUrl) video.poster = result.data.imageUrl;
+    video.addEventListener('error', () => {
+      demoStatus.textContent = 'Could not play the demonstration.';
+    });
+    video.src = result.data.videoUrl;
+    demoMedia.replaceChildren(video);
+    if (selectedOption) {
+      demoMedia.append(button('Use this exercise in the routine', 'primary-button', () => {
+        useExercise(name);
+        demoDialog.close();
+      }));
+    }
+    demoStatus.textContent = '';
+  } catch (_) {
+    if (demoDialog.open && demoRequest === controller) {
+      demoStatus.textContent = 'The demonstration is temporarily unavailable.';
+    }
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function renderBuilder() {
   setupView.hidden = true;
   authView.hidden = true;
@@ -240,10 +397,19 @@ function renderBlock(block, index) {
     const identity = text('div', '', 'exercise-identity');
     if (block.type !== 'normal') identity.append(text('span', `${index + 1}${String.fromCharCode(65 + i)}`, 'exercise-index'));
     const names = text('div', '', 'exercise-names');
-    names.append(
-      field('Exercise name', exercise.exerciseName, v => { exercise.exerciseName = v; }, { placeholder: 'Exercise name' }),
-      field('Muscle group', exercise.muscleGroup, v => { exercise.muscleGroup = v; }, { placeholder: 'Muscle group' }),
-    );
+    const demo = button('View exercise', 'secondary-button exercise-demo-button', () => {
+      showExerciseDemo(exercise.exerciseName, name => {
+        nameField.value = name;
+        nameField.dispatchEvent(new Event('input'));
+      });
+    });
+    demo.disabled = !exercise.exerciseName.trim();
+    const nameField = field('Exercise name', exercise.exerciseName, v => {
+      exercise.exerciseName = v;
+      demo.disabled = !v.trim();
+    }, { placeholder: 'Exercise name' });
+    const muscleField = field('Muscle group', exercise.muscleGroup, v => { exercise.muscleGroup = v; }, { placeholder: 'Muscle group' });
+    names.append(nameField, muscleField);
     identity.append(names);
     body.append(identity);
     const grid = text('div', '', 'exercise-matrix');
@@ -252,7 +418,18 @@ function renderBlock(block, index) {
       group.append(field(label, exercise[key], v => { exercise[key] = v; }, { min, step, read: () => exercise[key] }));
       grid.append(group);
     }
-    body.append(grid);
+    const actions = text('div', '', 'exercise-actions');
+    actions.append(button('Choose exercise', 'secondary-button', () => {
+      showExercisePicker(exercise, (name, group) => {
+        exercise.exerciseName = name;
+        exercise.muscleGroup = group;
+        nameField.value = name;
+        muscleField.value = group;
+        demo.disabled = false;
+        changed();
+      });
+    }), demo);
+    body.append(grid, actions);
     card.append(body);
   });
   return card;
@@ -305,6 +482,35 @@ async function initialize() {
 }
 
 for (const id of ['#open-options', '#open-settings']) $(id).addEventListener('click', () => chrome.runtime.openOptionsPage());
+openFullEditor.addEventListener('click', async () => {
+  if (saving) return;
+  if (hasInvalidNumbers()) {
+    showStatus('Enter valid sets, reps and load before opening the editor in a tab.', true);
+    return;
+  }
+  openFullEditor.disabled = true;
+  let draftKey;
+  try {
+    const url = new URL(chrome.runtime.getURL('popup.html'));
+    url.searchParams.set('view', 'full');
+    url.searchParams.set('day', selectedDay);
+    if (session?.user && revision !== savedRevision) {
+      const draftId = crypto.randomUUID();
+      draftKey = `routine-editor-draft:${draftId}`;
+      await chrome.storage.session.set({
+        [draftKey]: { userId: session.user.id, library, selectedDay },
+      });
+      url.searchParams.set('draft', draftId);
+    }
+    await chrome.tabs.create({ url: url.href });
+    window.close();
+  } catch (_) {
+    if (draftKey) await chrome.storage.session.remove(draftKey).catch(() => {});
+    showStatus('Could not open the editor in a tab.', true);
+  } finally {
+    openFullEditor.disabled = false;
+  }
+});
 $('#email-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const email = $('#email').value.trim();
@@ -376,18 +582,26 @@ $('#add-block').addEventListener('click', () => {
   renderBuilder();
   $('#blocks').lastElementChild.querySelector('input').focus();
 });
+function hasInvalidNumbers() {
+  return [...builderView.querySelectorAll('input[type="number"]')]
+    .some(input => !input.validity.valid || input.value === '');
+}
+
 async function pushRoutine() {
-  if (saving || builderView.hidden || routineDialog.open) return;
-  if ([...builderView.querySelectorAll('input[type="number"]')].some(input => !input.validity.valid || input.value === '')) {
+  if (saving || builderView.hidden || routineDialog.open || exercisePicker.open ||
+      demoDialog.open || openFullEditor.disabled) return;
+  if (hasInvalidNumbers()) {
     showStatus('Enter valid sets, reps and load before saving.', true);
     return;
   }
   const saveRevision = revision;
   saving = true;
+  openFullEditor.disabled = true;
   $('#save-library').disabled = true;
   setCloudState('Saving…');
   try {
     await saveLibrary();
+    savedRevision = saveRevision;
     setCloudState(revision === saveRevision ? 'Cloud saved' : 'Unsaved');
     showStatus(revision === saveRevision
       ? 'Saved. In Myfit, open Weekly routine → Reload routines.'
@@ -397,13 +611,14 @@ async function pushRoutine() {
     showStatus(error.message, true);
   } finally {
     saving = false;
+    openFullEditor.disabled = false;
     $('#save-library').disabled = false;
   }
 }
 $('#save-library').addEventListener('click', pushRoutine);
 $('#save-shortcut').textContent = /Mac/.test(navigator.platform) ? '⌘ S' : 'Ctrl S';
 document.addEventListener('keydown', event => {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's' && !builderView.hidden && !routineDialog.open) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's' && !builderView.hidden) {
     event.preventDefault();
     pushRoutine();
   }

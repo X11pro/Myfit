@@ -86,6 +86,47 @@ void main() {
     expect(field.initialValue, '85');
   });
 
+  testWidgets('drop set inserts a lighter set without starting rest',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1080, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _pumpManualWorkoutScreen(tester);
+    await _addBasicSet(tester, sets: '2');
+    await tester.tap(find.byKey(
+      const ValueKey('exercise-group-Flat barbell or dumbbell bench press'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Warm-up'), findsNothing);
+    final dropSet = find.text('Drop set');
+    await tester.ensureVisible(dropSet);
+    await tester.tap(dropSet);
+    await tester.tap(dropSet);
+    await tester.pumpAndSettle();
+    expect(find.text('Working set · 2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('quick-set-4-KG')), findsNothing);
+    final field = tester.widget<TextFormField>(
+      find.byKey(const ValueKey('quick-set-2-KG')),
+    );
+    expect(field.initialValue, '60');
+    final editable = tester.widget<TextField>(find.descendant(
+      of: find.byKey(const ValueKey('quick-set-2-KG')),
+      matching: find.byType(TextField),
+    ));
+    expect(editable.decoration?.labelText, isNull);
+    final finish = find.byKey(const Key('save-workout-button'));
+    await tester.ensureVisible(finish);
+    await tester.tap(finish);
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    final sessions =
+        jsonDecode(prefs.getString('manual_workout_sessions')!) as List;
+    final saved = sessions.single as Map<String, dynamic>;
+    final sets = saved['sets'] as List;
+    expect(sets.map((s) => s['weightKg']), [80, 60, 80]);
+    expect(sets.map((s) => s['reps']), [10, 10, 10]);
+    expect(saved['restDurationSeconds'], 0);
+  });
+
   testWidgets('routine wins overlap and does not reload edited session sets',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(1080, 1600));
@@ -142,7 +183,16 @@ void main() {
     await tester.enterText(weight, '35');
     await tester.pump();
     final finish = find.byKey(const Key('save-workout-button'));
-    await tester.ensureVisible(finish);
+    await tester.scrollUntilVisible(
+      finish,
+      -150,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(finish);
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();

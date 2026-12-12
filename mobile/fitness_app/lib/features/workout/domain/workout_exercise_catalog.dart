@@ -11,6 +11,7 @@ class WorkoutExercise {
 const workoutExerciseCatalog = <WorkoutExercise>[
   WorkoutExercise(
       name: 'Flat barbell or dumbbell bench press', muscleGroup: 'Chest'),
+  WorkoutExercise(name: 'Flat barbell bench press', muscleGroup: 'Chest'),
   WorkoutExercise(
       name: 'Incline barbell or dumbbell bench press', muscleGroup: 'Chest'),
   WorkoutExercise(

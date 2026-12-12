@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'workout_editor_dialog.dart';
+import 'exercise_demo_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
@@ -570,7 +571,8 @@ class _ManualWorkoutScreenState extends ConsumerState<ManualWorkoutScreen> {
                           },
                           onRepeat: () =>
                               _duplicateLastSet(group.value.last.value),
-                          onNote: (i, label) => _addSetNote(i, label),
+                          onDropSet: _addDropSet,
+                          onNote: _addSetNote,
                           onSetChanged: _updateSet,
                           onEdit: (i) => _openQuickSetDialog(
                               index: i, recentExercises: recentExercises),
@@ -626,31 +628,55 @@ class _ManualWorkoutScreenState extends ConsumerState<ManualWorkoutScreen> {
     );
   }
 
-  Future<void> _addSetNote(int index, String label) async {
+  void _addDropSet(int index) {
+    if (_savingWorkout || _completed.contains(index)) return;
+    final set = _draftSets[index];
+    if (set.weightKg <= 0) return;
+    final reducedWeight = set.weightKg * .75;
+    final roundedWeight = (reducedWeight * 100).roundToDouble() / 100;
+    setState(() {
+      final completed = _completed.map((i) => i > index ? i + 1 : i).toSet();
+      _completed
+        ..clear()
+        ..addAll(completed)
+        ..add(index);
+      _draftSets.insert(
+        index + 1,
+        GymSetEntry(
+          exerciseName: set.exerciseName,
+          muscleGroup: set.muscleGroup,
+          setNumber: index + 2,
+          reps: set.reps,
+          weightKg:
+              roundedWeight < set.weightKg ? roundedWeight : reducedWeight,
+        ),
+      );
+      _reindexSets();
+      _stepRevision++;
+    });
+  }
+
+  Future<void> _addSetNote(int index) async {
     final s = _draftSets[index];
     final prefix = '${s.exerciseName} · Set ${s.setNumber}';
-    String text = label;
-    if (label.isEmpty) {
-      final en = stringsFor(ref).isEnglish;
-      var draft = '';
-      final result = await showDialog<String>(
-          context: context,
-          builder: (c) => AlertDialog(
-                  title: Text(en ? 'Set note' : 'Nota de serie'),
-                  content:
-                      TextField(autofocus: true, onChanged: (v) => draft = v),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(c),
-                        child: Text(
-                            MaterialLocalizations.of(c).cancelButtonLabel)),
-                    FilledButton(
-                        onPressed: () => Navigator.pop(c, draft.trim()),
-                        child: Text(en ? 'Save' : 'Guardar'))
-                  ]));
-      if (!mounted || result == null || result.isEmpty) return;
-      text = result;
-    }
+    final en = stringsFor(ref).isEnglish;
+    var draft = '';
+    final text = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+                title: Text(en ? 'Set note' : 'Nota de serie'),
+                content:
+                    TextField(autofocus: true, onChanged: (v) => draft = v),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child:
+                          Text(MaterialLocalizations.of(c).cancelButtonLabel)),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(c, draft.trim()),
+                      child: Text(en ? 'Save' : 'Guardar'))
+                ]));
+    if (!mounted || text == null || text.isEmpty) return;
     if (_notesController.text.split('\n').any(
         (line) => routineNameKey(line) == routineNameKey('$prefix: $text'))) {
       return;
@@ -1867,6 +1893,7 @@ class _ExerciseSetCard extends StatelessWidget {
     required this.onToggle,
     required this.onAdd,
     required this.onRepeat,
+    required this.onDropSet,
     required this.onNote,
     required this.onSetChanged,
     required this.onEdit,
@@ -1882,7 +1909,7 @@ class _ExerciseSetCard extends StatelessWidget {
   final ValueChanged<int> onComplete, onToggle;
   final VoidCallback onAdd;
   final VoidCallback onRepeat;
-  final void Function(int, String) onNote;
+  final ValueChanged<int> onDropSet, onNote;
   final String exerciseName;
   final List<MapEntry<int, GymSetEntry>> sets;
   final void Function(int index, {int? reps, double? weightKg}) onSetChanged;
@@ -1918,6 +1945,10 @@ class _ExerciseSetCard extends StatelessWidget {
           style: theme.textTheme.bodySmall,
         ),
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ExerciseDemoButton(exerciseName: exerciseName, en: en),
+          ),
           if (previous != null)
             Align(
                 alignment: Alignment.centerLeft,
@@ -2003,16 +2034,14 @@ class _ExerciseSetCard extends StatelessWidget {
                                   ? 'Complete set & start ${restSeconds}s rest'
                                   : 'Completar serie y descansar ${restSeconds}s'))),
                       Wrap(children: [
-                        for (final tag in [
-                          en ? 'Warm-up' : 'Calentamiento',
-                          en ? 'Drop set' : 'Descendente',
-                          ''
-                        ])
-                          TextButton(
-                              onPressed: () => onNote(working.key, tag),
-                              child: Text(tag.isEmpty
-                                  ? (en ? 'Set note' : 'Nota')
-                                  : tag))
+                        TextButton(
+                            onPressed: working.value.weightKg > 0
+                                ? () => onDropSet(working.key)
+                                : null,
+                            child: Text(en ? 'Drop set' : 'Descendente')),
+                        TextButton(
+                            onPressed: () => onNote(working.key),
+                            child: Text(en ? 'Set note' : 'Nota')),
                       ])
                     ])),
           Wrap(alignment: WrapAlignment.spaceBetween, children: [
@@ -2209,25 +2238,27 @@ class _InlineNumberField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
-      key: ValueKey('quick-set-$setNumber-$label'),
-      initialValue: initialValue,
-      keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.titleMedium,
-      decoration: InputDecoration(
-        labelText: label,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+    return Semantics(
+      label: label,
+      child: TextFormField(
+        key: ValueKey('quick-set-$setNumber-$label'),
+        initialValue: initialValue,
+        keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.titleMedium,
+        decoration: const InputDecoration(
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+        ),
+        onChanged: (value) {
+          final parsed = decimal
+              ? double.tryParse(value.replaceAll(',', '.'))
+              : int.tryParse(value);
+          if (parsed != null && parsed.isFinite && parsed >= 0) {
+            onChanged(parsed);
+          }
+        },
       ),
-      onChanged: (value) {
-        final parsed = decimal
-            ? double.tryParse(value.replaceAll(',', '.'))
-            : int.tryParse(value);
-        if (parsed != null && parsed >= 0) {
-          onChanged(parsed);
-        }
-      },
     );
   }
 }
