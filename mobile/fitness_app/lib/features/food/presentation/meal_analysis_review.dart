@@ -179,7 +179,7 @@ extension _ReviewPresentation on _ManualFoodEntryScreenState {
     return Scaffold(
         appBar: AppBar(
             automaticallyImplyLeading: false,
-            title: const Text('Myfit'),
+            title: const Text(appName),
             actions: [
               TextButton(
                   onPressed: () => ref
@@ -217,7 +217,7 @@ extension _ReviewPresentation on _ManualFoodEntryScreenState {
                             style: t.titleMedium)),
                     IconButton(
                         tooltip: MaterialLocalizations.of(c)
-                            .aboutListTileTitle('Myfit'),
+                            .aboutListTileTitle(appName),
                         icon: const Icon(Icons.help_outline),
                         onPressed: () => showDialog<void>(
                             context: c,

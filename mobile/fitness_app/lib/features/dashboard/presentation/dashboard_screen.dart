@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shared/app_brand.dart';
 import '../../../shared/app_language.dart';
 import '../../../shared/date_format.dart';
 import '../../../shared/app_state.dart';
@@ -59,7 +60,7 @@ class _DashboardBody extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Myfit',
+          appName,
           style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.8),
         ),
         centerTitle: false,
@@ -241,8 +242,8 @@ class _DashboardBody extends ConsumerWidget {
           const SizedBox(height: 12),
           Text(
               en
-                  ? 'Myfit provides calculated estimates. Not intended for clinical or medical decision making.'
-                  : 'Myfit proporciona estimaciones. No está destinado a decisiones clínicas o médicas.',
+                  ? '$appName provides calculated estimates. Not intended for clinical or medical decision making.'
+                  : '$appName proporciona estimaciones. No está destinado a decisiones clínicas o médicas.',
               style: Theme.of(context).textTheme.bodySmall),
           if (dailySummaries.isNotEmpty) ...[
             const SizedBox(height: 16),

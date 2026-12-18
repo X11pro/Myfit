@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
 
+import '../../../shared/app_brand.dart';
 import '../../../shared/app_language.dart';
 import '../../../shared/date_format.dart';
 import '../../../shared/ui/widgets/premium_card.dart';
@@ -167,7 +168,7 @@ class _ManualWorkoutScreenState extends ConsumerState<ManualWorkoutScreen> {
     return Scaffold(
       appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text('Myfit',
+          title: const Text(appName,
               style: TextStyle(
                   fontFamily: 'Plus Jakarta Sans',
                   fontWeight: FontWeight.w800)),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/app_brand.dart';
 import '../../../shared/app_language.dart';
 import '../../../shared/app_state.dart';
 import '../../../shared/widgets/myfit_bottom_nav.dart';
@@ -187,7 +188,7 @@ class _ProgressState extends ConsumerState<ProgressScreen> {
     return Scaffold(
         appBar: AppBar(
             automaticallyImplyLeading: false,
-            title: const Text('Myfit'),
+            title: const Text(appName),
             actions: [
               TextButton(
                   onPressed: () => ref

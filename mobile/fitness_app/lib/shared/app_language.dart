@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'app_brand.dart';
 import 'date_format.dart';
 
 enum AppLanguage { en, es }
@@ -126,8 +127,8 @@ class AppStrings {
       isEnglish ? 'Delete my data' : 'Borrar mis datos';
 
   String get deleteMyDataWarning => isEnglish
-      ? 'This deletes your remote Myfit data. This action cannot be undone.'
-      : 'Esto borra tus datos remotos de Myfit. Esta accion no se puede deshacer.';
+      ? 'This deletes your remote $appName data. This action cannot be undone.'
+      : 'Esto borra tus datos remotos de $appName. Esta accion no se puede deshacer.';
 
   String get deleteMyDataConfirm => isEnglish ? 'Delete data' : 'Borrar datos';
 
@@ -802,7 +803,7 @@ class AppStrings {
   String get barcodeSourceLabel => isEnglish ? 'Source' : 'Fuente';
 
   String get barcodeCachedLabel =>
-      isEnglish ? 'Cached in Myfit' : 'Cacheado en Myfit';
+      isEnglish ? 'Cached in $appName' : 'Cacheado en $appName';
 
   String get barcodeFreshLookupLabel =>
       isEnglish ? 'Fresh lookup' : 'Busqueda nueva';

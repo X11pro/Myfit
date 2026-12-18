@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_env.dart';
 import '../application/account_data_service.dart';
+import '../../../shared/app_brand.dart';
 import '../../../shared/app_language.dart';
 import '../../../shared/app_state.dart';
 import '../../../shared/ui/theme/app_theme.dart';
@@ -79,7 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       appBar: AppTopBar(
-        title: 'Myfit',
+        title: appName,
         strings: strings,
         backPath: _codeSent ? '/auth' : '/splash',
       ),
@@ -96,7 +97,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Myfit',
+                appName,
                 style: Theme.of(context).textTheme.displaySmall,
               ),
               const SizedBox(height: 12),

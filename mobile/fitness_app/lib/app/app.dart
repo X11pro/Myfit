@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'router.dart';
+import '../shared/app_brand.dart';
 import '../shared/app_language.dart';
 import '../shared/ui/theme/app_theme.dart';
 
@@ -15,7 +16,7 @@ class MyfitApp extends ConsumerWidget {
     final language = ref.watch(appLanguageProvider);
 
     return MaterialApp.router(
-      title: 'Myfit',
+      title: appName,
       theme: AppTheme.dark(),
       themeMode: ThemeMode.dark,
       locale: language == AppLanguage.en

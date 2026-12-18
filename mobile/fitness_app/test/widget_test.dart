@@ -10,6 +10,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Continue as guest'), findsOneWidget);
+    expect(find.text('Killogram'), findsWidgets);
+    expect(find.text('Myfit'), findsNothing);
   });
 
   testWidgets('switches splash copy to spanish when language changes',

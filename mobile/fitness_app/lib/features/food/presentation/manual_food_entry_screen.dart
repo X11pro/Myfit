@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_env.dart';
+import '../../../shared/app_brand.dart';
 import '../../../shared/app_language.dart';
 import '../../../shared/app_state.dart';
 import '../../../shared/submission_id.dart';

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_env.dart';
+import '../../../shared/app_brand.dart';
 import '../../../shared/app_language.dart';
 import '../../../shared/app_state.dart';
 import '../../../shared/ui/widgets/premium_card.dart';
@@ -26,37 +27,43 @@ class SplashScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                _BrandLockup(colors: colors),
-                const Spacer(),
-                SegmentedButton<AppLanguage>(
-                  segments: const [
-                    ButtonSegment(
-                      value: AppLanguage.en,
-                      label: Text('EN'),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _BrandLockup(colors: colors),
+                  SegmentedButton<AppLanguage>(
+                    segments: const [
+                      ButtonSegment(
+                        value: AppLanguage.en,
+                        label: Text('EN'),
+                      ),
+                      ButtonSegment(
+                        value: AppLanguage.es,
+                        label: Text('ESP'),
+                      ),
+                    ],
+                    selected: {language},
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    ButtonSegment(
-                      value: AppLanguage.es,
-                      label: Text('ESP'),
-                    ),
-                  ],
-                  selected: {language},
-                  showSelectedIcon: false,
-                  style: const ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onSelectionChanged: (selection) {
+                      ref.read(appLanguageProvider.notifier).state =
+                          selection.first;
+                    },
                   ),
-                  onSelectionChanged: (selection) {
-                    ref.read(appLanguageProvider.notifier).state =
-                        selection.first;
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 28),
             _HeroCard(
-              title: 'Myfit',
+              title: appName,
               subtitle: strings.welcomeTagline,
               supportingText: appState.isAuthenticated
                   ? strings.signedInDescription(appState.authEmail)
@@ -138,7 +145,7 @@ class _BrandLockup extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Text(
-          'Myfit',
+          appName,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
