@@ -8,10 +8,12 @@ Lee tambien docs/research/free_food_photo_llm_recommendation.md.
 
 Quiero continuar Myfit exactamente desde el ultimo punto.
 
-Contexto inmediato (2026-12-12; tiene prioridad sobre el historial de abajo):
+Contexto inmediato (2026-12-20; tiene prioridad sobre el historial de abajo):
 - Lee `PROJECT_STATUS.md` y el bloque más reciente de `docs/handoff/current_status.md`.
 - La Release iOS con demostraciones, Drop set y marcadores de Entreno y Rutina semanal se instaló y abrió en iPhone 16 por USB, conservando datos. El marcador semanal se guarda en el dispositivo por rutina y fecha, separado de la plantilla. Falta probar reproducción y Chrome → iPhone con la misma cuenta OTP.
-- La extensión es 0.2.5 y tiene selector del catálogo, filtro por músculo y modo pestaña completa. `exercise-demo` está desplegada; `RAPIDAPI_KEY` pertenece a Supabase, no a Flutter ni al navegador.
+- La extensión visible es Killogram 0.2.6. El ZIP sale de `scripts/chrome/build_extension.py`; abre directamente correo/OTP y no pide ajustes de Supabase. El JSON de conexión local es generado y no se versiona. `exercise-demo` está desplegada; `RAPIDAPI_KEY` pertenece a Supabase.
+- `docs/release/killogram_delivery.md` enumera los archivos de publicación y sus ubicaciones local y Mac mini. Seis capturas UK para iPhone 6,3″; lámina Chrome por separado; guías PDF/PNG en EN-GB y ES. El ZIP Chrome está listo para subir, no se envió a revisión.
+- Landing EN-GB en `website/`, estática y verificada en Chromium. Usar la vista previa del `README.md`; todavía no está desplegada.
 - Mac mini: `Mariano@192.168.1.244`, repo Git `/Volumes/HDD/Github/Myfit`. Para firma iOS, usar Terminal de la sesión gráfica si falla el llavero por SSH.
 - En CachyOS, `flutter analyze --no-pub`, 51 pruebas y 6 recorridos de UI pasaron. El usuario comprobó el marcador de Entreno en el `emulator-5554` local. Para comprobar el marcador semanal en ese AVD, actualizar la APK con la firma debug existente de la Mac mini; Android requiere API 23 por `mobile_scanner`.
 

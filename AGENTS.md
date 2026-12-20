@@ -60,6 +60,9 @@ If the user writes the keyword `EMU` in uppercase, treat it as an Android emulat
 - Supabase project is connected and initial migrations were already applied remotely.
 - Shared catalog and meal-photo AI backends exist via `backend/supabase/functions/food-catalog-upsert` and `backend/supabase/functions/meal-photo-analyze`.
 - Workout demonstrations use `backend/supabase/functions/exercise-demo`, with AscendAPI credentials held in Supabase. Flutter and the Chrome routine builder share the routine shape; previews do not rewrite workouts.
+- The Chrome extension is branded Killogram. Build its upload ZIP with
+  `scripts/chrome/build_extension.py`; do not commit its generated
+  `connection.json` or reintroduce server settings in the sign-in flow.
 - Weekly-routine completion markers are stored locally per routine and calendar date, separate from the synced template and active workout set completion.
 - Latest known local checks passed in CachyOS: `flutter analyze`, `flutter test`.
 

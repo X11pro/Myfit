@@ -1,13 +1,18 @@
 # Retomar en CachyOS
 
-## Estado de reanudación 2026-12-12
+## Estado de reanudación 2026-12-18
 
 - Usar [PROJECT_STATUS.md](../../PROJECT_STATUS.md) como punto de referencia.
   Con Flutter 3.32.0 se verificaron el análisis, 51 pruebas y 6 recorridos;
   el SDK local puede volver a resolver versiones de dependencias fijadas por Flutter.
-- Chrome carga el código de `extensions/myfit-routine-builder`. Tras
-  actualizar la copia Git, recargar **Myfit Routine Builder 0.2.5** en
-  `chrome://extensions` para ver el selector y el modo pestaña completa.
+- Para recargar **Killogram 0.2.6** desde el código fuente, ejecutar desde
+  la raíz `python3 scripts/chrome/build_extension.py --configure-source`
+  y recargar en `chrome://extensions`; para probar el paquete, extraer el
+  ZIP y cargar la carpeta. La primera pantalla es el acceso por correo.
+- ZIPs, guías y capturas finales están en `~/Downloads/Killogram-2026-12-18/`.
+  Ver el [inventario y su equivalente en la Mac](../release/killogram_delivery.md).
+- Para revisar la landing, servir la carpeta `website/` con el
+  [comando del README](../../README.md#landing-de-killogram).
 - La app requiere Android API 23 como mínimo por `mobile_scanner`. La APK
   debug x86_64 con el marcador de Entreno se instaló y abrió en `emulator-5554`;
   se firmó en la Mac con el certificado debug que ya usaba el emulador,

@@ -1,5 +1,22 @@
 # Retomar en Mac mini
 
+## Traspaso 2026-12-18
+
+- Usar el checkout Git `/Volumes/HDD/Github/Myfit` en `main`. El espejo
+  `/Users/macmini/Projects/Myfit` es independiente.
+- Los entregables para web y tiendas están en
+  `/Users/macmini/Downloads/Killogram-2026-12-18/`. Para comprobar la copia:
+  `shasum -a 256 -c SHA256SUMS` desde esa carpeta.
+- La landing estática se sirve desde `website/` en el checkout Git; ver
+  [vista previa local](../../README.md#landing-de-killogram).
+- Para probar Chrome, extraer `Killogram-Chrome-0.2.6.zip` y cargar la
+  carpeta en `chrome://extensions`. Para generar otro ZIP en la Mac,
+  usar `python3 scripts/chrome/build_extension.py --zip <destino>` desde
+  el checkout, con la configuración móvil local de ese equipo.
+- La primera prueba real pendiente es **Push Routine to Mobile** en
+  Chrome → **Edit weekly routine → Reload routines** en el iPhone con la
+  misma cuenta. Ver [estado de reanudación](../../PROJECT_STATUS.md).
+
 ## Estado verificado el 2026-12-12
 
 - SSH: `Mariano@192.168.1.244`; copia Git: `/Volumes/HDD/Github/Myfit`.

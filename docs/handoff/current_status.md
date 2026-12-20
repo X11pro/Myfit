@@ -1,7 +1,48 @@
 # Estado actual
 
+## Seguimiento 2026-12-20
+
+- Landing local en `website/`: estilo obsidiana, menta y durazno, texto
+  EN-GB, seis capturas iPhone y sección Chrome → iPhone. Se verificaron
+  imágenes, navegación y ausencia de desbordamiento en Chromium entre
+  320 y 1440 px. Las instrucciones de vista previa están en `README.md`;
+  falta decidir el alojamiento al publicarla.
+
+## Continuidad AMARILLO 2026-12-18
+
+- La app y la extensión llevan el nombre e icono **Killogram**; la ruta
+  interna de Chrome sigue siendo `extensions/myfit-routine-builder`.
+- **Chrome 0.2.6:** se quitó la pantalla de Supabase y se pasó el ajuste al
+  empaquetado (`scripts/chrome/build_extension.py`). La instalación nueva
+  abre **Sign in to sync**. El ZIP limita su permiso al proyecto configurado.
+  Si la sesión vieja pertenece al mismo proyecto se conserva; si no, se
+  descarta antes de cualquier llamada de autenticación. La configuración
+  que se genera para cargar fuentes está ignorada por Git.
+- Se validó en Chromium la primera apertura del ZIP, y se probaron OTP,
+  guardado y migración de sesión con respuestas simuladas. Se verificó
+  contra el proyecto real, sin enviar correos ni escribir datos, que acepta
+  la clave pública empaquetada y tiene autenticación por email habilitada.
+- En CachyOS pasaron `flutter analyze --no-pub` y `flutter test --no-pub
+  test tool/stitch` (57 pruebas). Se verificaron los ocho entregables con
+  SHA-256 en CachyOS y en la Mac mini.
+- **Entregables de publicación:** seis capturas de iPhone 6,3″ aprobadas en
+  inglés UK y sin contador, lámina Chrome → iPhone adicional y guía completa
+  por idioma (EN-GB y ES). Se revisaron PDFs y PNGs después de retirar la
+  configuración del recorrido público. Ubicaciones y contenido:
+  [inventario de entrega](../release/killogram_delivery.md).
+- Retomar en `PROJECT_STATUS.md`: envío real de una rutina Chrome → iPhone
+  con la misma cuenta OTP, reproducción de una demostración en el iPhone
+  físico y cierres de publicación. Los paquetes para las tiendas se
+  prepararon; todavía no se enviaron a revisión.
+
 ## Seguimiento 2026-12-12
 
+- **Marca móvil Killogram:** se cambió el nombre visible de la app y su icono
+  en Android/iOS, a partir de `assets/branding/killogram-icon-3d.png`. Se
+  conservaron los identificadores, la configuración de Supabase y la
+  extensión Chrome. La nueva build se instaló sobre la anterior y abrió en
+  el iPhone 16 y el AVD Pixel 10 Pro. Pasaron 51 pruebas Flutter, 6 recorridos
+  de interfaz, auditoría de los recursos y compilación en ambos destinos.
 - **Weekly routine:** cada bloque muestra un control de completado. Se puede
   tocar el bloque entero o el control; el borde menta y el tilde identifican
   los bloques terminados. La marca queda en el dispositivo para esa fecha y

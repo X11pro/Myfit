@@ -1,6 +1,24 @@
 # Auditoría previa a la primera publicación
 
+## Actualización 2026-12-18
+
+- Se prepararon las seis capturas iPhone 6,3″ para la ficha UK y las guías
+  ilustradas EN-GB/ES. El paquete de la extensión Killogram 0.2.6 abre en
+  correo/OTP, sin configuración para el usuario. Los archivos y sus
+  formatos están en el [inventario de entrega](killogram_delivery.md).
+- Falta probar sincronización Chrome → iPhone y vídeo con una cuenta real.
+  La prueba Chromium del primer arranque usó el paquete real; el circuito
+  OTP y guardado se ejercitó con respuestas simuladas.
+- Antes de enviar a revisión, revisar el alcance de **Delete my data**:
+  `user-data-manage` borra sus registros remotos soportados, pero no
+  elimina la identidad de autenticación ni la biblioteca `workout_routines`.
+
 ## Actualización 2026-12-12
+
+La marca móvil pasó a **Killogram**. Se verificaron el nombre del paquete
+Android y la etiqueta del APK, el nombre de la build iOS firmada y las
+dimensiones de los iconos nativos. Ambas builds se instalaron y abrieron
+manteniendo sus identificadores y datos.
 
 La build actualizada con demostraciones y marcadores de Entreno y Rutina
 semanal se firmó e instaló por USB sobre la app del iPhone 16, y abrió con

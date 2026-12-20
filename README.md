@@ -1,6 +1,6 @@
-# Myfit
+# Killogram
 
-Base inicial del producto `Myfit`: app mobile de nutricion, entrenamiento y balance energetico con soporte de IA.
+**Killogram** es una app móvil de nutrición, entrenamiento y balance energético con soporte de IA, con una extensión de Chrome para crear rutinas. El repositorio conserva el nombre Myfit.
 
 ## Estado actual
 
@@ -14,12 +14,25 @@ Este repositorio ya incluye:
 - App Flutter real generada en `mobile/fitness_app`.
 - Scaffold inicial de `login`, `onboarding` y `dashboard`.
 - Flujos de comida, barcode, foto IA, workout manual, rutinas, progreso y persistencia híbrida guest/cuenta.
-- [Extensión Chrome 0.2.5](docs/setup/chrome_routine_builder.md) para construir rutinas semanales en popup o pestaña completa, elegir ejercicios y sincronizar por Supabase/OTP.
+- [Extensión Killogram para Chrome 0.2.6](docs/setup/chrome_routine_builder.md), con acceso directo por correo y OTP, editor en popup o pestaña, y biblioteca semanal que se puede recargar en la app.
 - Demostraciones de ejercicios con miniaturas y videos de AscendAPI en Flutter y Chrome.
 - Rediseño dark minimalista aplicado a dashboard, onboarding y componentes compartidos.
 - Primera migracion SQL de Supabase con tablas y RLS base.
 - Marcadores de completado en Entreno y en los bloques de Rutina semanal.
 - `flutter analyze` limpio, 51 pruebas Flutter y 6 recorridos de interfaz en CachyOS. La última build Release se instaló y abrió en el iPhone 16 físico.
+
+## Landing de Killogram
+
+La página estática para presentar la app en inglés británico está en
+[`website/`](website/). Incluye las capturas aprobadas de iPhone, las funciones
+principales y el recorrido Chrome → iPhone. Para verla desde la raíz:
+
+```sh
+python3 -m http.server 8876 --bind 127.0.0.1 --directory website
+```
+
+Abrir <http://127.0.0.1:8876/>. El sitio no necesita compilación; se puede
+servir la carpeta `website/` completa desde un alojamiento estático.
 
 ## Documentacion principal
 
@@ -65,7 +78,8 @@ Myfit/
 - `AGENTS.md`: instrucciones persistentes para el agente en la raiz del repo.
 - `.agent/PLANS.md`: plantilla para planes de ejecucion largos.
 - `prompts/codex_start_prompt.md`: prompt inicial recomendado para abrir el repo con un agente.
-- `docs/setup/chrome_routine_builder.md`: instalación y conexión de la extensión Chrome de rutinas.
+- `docs/setup/chrome_routine_builder.md`: empaquetado, instalación y acceso a la extensión.
+- `docs/release/killogram_delivery.md`: capturas UK, guías de uso y entregables para las tiendas.
 
 ## GitHub
 
