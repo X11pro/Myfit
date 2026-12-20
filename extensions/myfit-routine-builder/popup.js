@@ -12,7 +12,6 @@ let pendingEmail = '';
 
 const $ = (selector) => document.querySelector(selector);
 const status = $('#status');
-const setupView = $('#setup-view');
 const authView = $('#auth-view');
 const builderView = $('#builder-view');
 const openFullEditor = $('#open-full-editor');
@@ -74,7 +73,7 @@ async function refreshSession() {
 }
 
 async function clearExpiredSession() {
-  await chrome.storage.local.remove('session');
+  await chrome.storage.local.remove(['session', 'sessionProject']);
   session = undefined;
   builderView.hidden = true;
   $('#cloud-state').hidden = true;
@@ -329,7 +328,6 @@ async function loadExerciseDemo(name, useExercise, selectedOption = false) {
 }
 
 function renderBuilder() {
-  setupView.hidden = true;
   authView.hidden = true;
   builderView.hidden = false;
   $('#sign-out').hidden = false;
@@ -463,11 +461,30 @@ function setAuthenticatedView() {
 }
 
 async function initialize() {
-  ({ config, session } = await chrome.storage.local.get(['config', 'session']));
+  try {
+    const response = await fetch(chrome.runtime.getURL('connection.json'));
+    if (response.ok) config = await response.json();
+  } catch (_) {
+    // The source checkout needs to be configured by the packager.
+  }
   if (!config?.supabaseUrl || !config?.supabaseAnonKey) {
-    setupView.hidden = false;
+    openFullEditor.hidden = true;
+    showStatus('This copy of Killogram could not start. Reinstall the latest version.', true);
     return;
   }
+
+  const stored = await chrome.storage.local.get(['config', 'session', 'sessionProject']);
+  const previousProject = stored.sessionProject ?? stored.config?.supabaseUrl;
+  if (stored.session && previousProject === config.supabaseUrl) {
+    session = stored.session;
+    if (!stored.sessionProject) {
+      await chrome.storage.local.set({ sessionProject: config.supabaseUrl });
+    }
+  } else if (stored.session || stored.sessionProject) {
+    await chrome.storage.local.remove(['session', 'sessionProject']);
+  }
+  if (stored.config) await chrome.storage.local.remove('config');
+
   if (session?.access_token && session?.user?.id) {
     try {
       await refreshSession();
@@ -481,7 +498,6 @@ async function initialize() {
   authView.hidden = false;
 }
 
-for (const id of ['#open-options', '#open-settings']) $(id).addEventListener('click', () => chrome.runtime.openOptionsPage());
 openFullEditor.addEventListener('click', async () => {
   if (saving) return;
   if (hasInvalidNumbers()) {
@@ -530,13 +546,16 @@ $('#code-form').addEventListener('submit', async (event) => {
   $('#code-error').textContent = '';
   try {
     session = await request('/auth/v1/verify', { method: 'POST', body: JSON.stringify({ email: pendingEmail, token: $('#code').value.trim(), type: 'email' }) }, false);
-    await chrome.storage.local.set({ session });
+    await chrome.storage.local.set({ session, sessionProject: config.supabaseUrl });
     showStatus('Signed in. Loading your routines...');
     setAuthenticatedView();
   } catch (error) { $('#code-error').textContent = error.message; }
 });
 $('#change-email').addEventListener('click', () => { $('#code-form').hidden = true; $('#email-form').hidden = false; $('#email').focus(); });
-$('#sign-out').addEventListener('click', async () => { await chrome.storage.local.remove('session'); window.location.reload(); });
+$('#sign-out').addEventListener('click', async () => {
+  await chrome.storage.local.remove(['session', 'sessionProject']);
+  window.location.reload();
+});
 $('#routine-select').addEventListener('change', event => {
   library.activeRoutineId = event.target.value;
   changed();
@@ -604,7 +623,7 @@ async function pushRoutine() {
     savedRevision = saveRevision;
     setCloudState(revision === saveRevision ? 'Cloud saved' : 'Unsaved');
     showStatus(revision === saveRevision
-      ? 'Saved. In Myfit, open Weekly routine → Reload routines.'
+      ? 'Saved. In Killogram, open Weekly routine → Reload routines.'
       : 'Earlier changes saved. Save again to include your latest edits.');
   } catch (error) {
     setCloudState('Not saved');

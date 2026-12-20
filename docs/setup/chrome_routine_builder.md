@@ -1,6 +1,6 @@
-# Myfit Routine Builder for Chrome
+# Killogram Routine Builder for Chrome
 
-The extension lets an authenticated Myfit user build weekly gym routines from a desktop browser. It syncs its routine library with the Flutter app through Supabase.
+The extension lets a signed-in Killogram user build weekly gym routines from a desktop browser. It syncs its routine library with the mobile app through Supabase.
 
 ## Prerequisites
 
@@ -8,25 +8,54 @@ The extension lets an authenticated Myfit user build weekly gym routines from a 
 - Email OTP is enabled in Supabase Auth.
 - The Flutter app is run with `SUPABASE_URL` and `SUPABASE_ANON_KEY` configured.
 
+## Package before distribution
+
+From the repository root, run:
+
+```sh
+python3 scripts/chrome/build_extension.py --zip "$HOME/Downloads/Killogram-Chrome.zip"
+```
+
+The builder reads the same public connection values as the iPhone app from
+`mobile/fitness_app/dart_defines.local.json` by default. Use `--config PATH` to
+select another deployment. It accepts a Supabase publishable key or a legacy
+`anon` key for that project, rejects privileged keys, and limits the release
+ZIP's host permission to the configured project. Only the two public client
+values are included; do not use a service-role key.
+
+Upload the ZIP as a new item or an update in the
+[Chrome Developer Dashboard](https://chrome.google.com/webstore/devconsole).
+The package and store listing are submitted for review separately from building
+the ZIP. Once published, users can install directly from the Chrome Web Store.
+
 ## Load locally in Chrome
+
+Unzip the release package into a stable folder. To load the source checkout
+instead, run `python3 scripts/chrome/build_extension.py --configure-source`
+first. This prepares a local `connection.json` that is ignored by Git.
 
 1. Open `chrome://extensions`.
 2. Enable **Developer mode**.
 3. Select **Load unpacked**.
-4. Select `extensions/myfit-routine-builder` from this repository.
-5. Pin **Myfit Routine Builder** from Chrome's extensions menu.
+4. Select the extracted folder (or the configured
+   `extensions/myfit-routine-builder` source folder). Choose the folder with
+   `manifest.json` and `connection.json`.
+5. Pin **Killogram** from Chrome's extensions menu. Look for the
+   mint Killogram **K** on the toolbar and in the editor.
 
-## Connect and sign in
+## Sign in and sync
 
-1. Open the extension and choose **Open connection settings**.
-2. Enter the same `SUPABASE_URL` and `SUPABASE_ANON_KEY` used by Flutter. The anonymous key is safe for a client application; never use a `service_role` key.
-3. Enter the same email used in Myfit and request a code.
-4. Paste the email OTP in the extension. Pasting is intentionally allowed for accessibility and password-manager support.
-5. Create/edit routines and select **Push Routine to Mobile** (`Ctrl+S` or `⌘S`). **Cloud saved** means Supabase accepted the save; in the mobile app, use **Reload routines** to fetch it.
+1. Open **Killogram**. On **Sign in to sync**, enter the same email used in the
+   mobile app and select **Send code**. The connection is already configured.
+2. Enter or paste the email code and select **Verify and continue**.
+3. Create/edit routines and select **Push Routine to Mobile** (`Ctrl+S` or
+   `⌘S`). **Cloud saved** means Supabase accepted the save; in the mobile app,
+   use **Reload routines** to fetch it.
 
 After updating the source, reload the unpacked extension from `chrome://extensions`
-and reopen any editor tab. The current version is `0.2.5`. It renews a valid
-saved session automatically or shows OTP sign-in again when renewal fails.
+and reopen any editor tab. Version `0.2.6` keeps an existing session if it was
+for the same project; it removes the old manually saved configuration. A
+session for a different project is discarded before sign-in.
 
 ## Synchronization behavior
 
@@ -47,17 +76,17 @@ saved session automatically or shows OTP sign-in again when renewal fails.
 
 In the Chrome editor, use **View exercise** below an exercise. In Flutter, the
 same action is on the weekly routine cards and inside expanded exercises in
-Workout. The preview loads only on demand and requires a signed-in Myfit
+Workout. The preview loads only on demand and requires a signed-in Killogram
 session. The app shows the provider thumbnail and lets you play its MP4.
 
 - Configure `RAPIDAPI_KEY` as a Supabase Edge Function secret on the same
   project used by both clients. Deploy `exercise-demo` from the `backend`
   workdir with `--no-verify-jwt`; the function validates the user's access token
-  with Supabase Auth before calling AscendAPI. Do not enter the RapidAPI key in
-  Chrome options or Flutter configuration.
+  with Supabase Auth before calling AscendAPI. Keep the RapidAPI key out of
+  the Chrome package and Flutter configuration.
 - For a smoke test use **Flat barbell bench press**, **Push-ups** or **Plank**.
   Names without a reviewed match still work in routines. AscendAPI's
-  demonstration coverage is separate from the 71-entry Myfit picker.
+  demonstration coverage is separate from the 71-entry Killogram picker.
 - AscendAPI Basic serves watermarked media. The function fetches fresh CDN
   links for each preview and leaves the saved routine document unchanged.
 

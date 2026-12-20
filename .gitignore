@@ -32,6 +32,7 @@ DerivedData/
 .env.*
 !.env.example
 **/dart_defines.local.json
+/extensions/myfit-routine-builder/connection.json
 
 # IDE
 .vscode/

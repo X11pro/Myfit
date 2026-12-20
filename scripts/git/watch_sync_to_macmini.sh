@@ -42,6 +42,7 @@ sync_once() {
     --exclude='.env' \
     --exclude='.env.local' \
     --exclude='dart_defines.local.json' \
+    --exclude='/extensions/myfit-routine-builder/connection.json' \
     --exclude='mobile/fitness_app/ios/Pods/' \
     --exclude='mobile/fitness_app/ios/.symlinks/' \
     --exclude='mobile/fitness_app/macos/Flutter/ephemeral/' \

@@ -3,34 +3,25 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Myfit Routine Builder</title>
+    <title>Killogram Routine Builder</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body class="popup-page">
     <main class="app-shell">
       <header class="topbar">
-        <h1><span class="brand-mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43 1.43 1.43 2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z"/>
-        </svg></span> Myfit <span class="builder-tag">Builder</span></h1>
+        <h1><img class="brand-mark" src="icons/killogram-48.png" width="25" height="25" alt=""> Killogram <span class="builder-tag">Builder</span></h1>
         <div class="top-actions">
           <span id="cloud-state" class="pill" hidden></span>
           <button id="open-full-editor" class="secondary-button" type="button" aria-label="Open editor in a tab" title="Open editor in a tab">↗ Open in tab</button>
-          <button id="open-settings" class="icon-button" type="button" aria-label="Connection settings" title="Connection settings">⚙</button>
           <button id="sign-out" class="icon-button" type="button" aria-label="Sign out" title="Sign out" hidden>⇥</button>
         </div>
       </header>
 
       <p id="status" class="status" role="status" aria-live="polite"></p>
 
-      <section id="setup-view" class="card" hidden>
-        <h2>Connect Myfit</h2>
-        <p>Add your project's public Supabase details before signing in.</p>
-        <button id="open-options" class="primary-button" type="button">Open connection settings</button>
-      </section>
-
       <section id="auth-view" class="card" hidden>
         <h2>Sign in to sync</h2>
-        <p>Use the same email as in Myfit. We will send a one-time code.</p>
+        <p>Use the same email as in Killogram. We will send a one-time code.</p>
         <form id="email-form" novalidate>
           <label for="email">Email address</label>
           <input id="email" name="email" type="email" autocomplete="email" required>
