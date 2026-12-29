@@ -1,5 +1,20 @@
 # Estado actual
 
+## Seguimiento 2026-12-29
+
+- Activado invitado anónimo real en Supabase, demostraciones para invitados,
+  vínculo de correo nuevo con OTP y borrado de identidad/archivos. La app
+  abre el dashboard sin pedir perfil, y ahora pide consentimiento al enviar
+  una foto a IA. Las cachés y bibliotecas locales quedan separadas por cuenta.
+- GitHub Pages publica la landing, privacidad y soporte desde `gh-pages`.
+- En el AVD se probó invitado → demostración → eliminación. El simulador
+  iOS compiló e inició. Pasaron pruebas reales de API, y el ZIP de Chrome
+  verificó un OTP de QA y subió una rutina a Supabase.
+- Retomar en [el estado de la raíz](../../PROJECT_STATUS.md) y
+  [las notas para Apple](../release/apple_review.md). Falta validar el
+  vínculo por correo real y Chrome → iPhone físico, obtener la firma de
+  distribución y completar App Store Connect.
+
 ## Seguimiento 2026-12-20
 
 - Landing local en `website/`: estilo obsidiana, menta y durazno, texto

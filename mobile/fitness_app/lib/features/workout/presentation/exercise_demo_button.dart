@@ -68,8 +68,8 @@ class _ExerciseDemoDialogState extends ConsumerState<_ExerciseDemoDialog> {
           error: (error, _) => Text(
             error is ExerciseDemoSignInRequired
                 ? (en
-                    ? 'Sign in to view exercise demonstrations.'
-                    : 'Iniciá sesión para ver demostraciones.')
+                    ? 'Open an online session from Account to view exercise demonstrations. Guest access works without email.'
+                    : 'Abrí una sesión en línea desde Cuenta para ver demostraciones. Podés entrar como invitado sin correo.')
                 : (en
                     ? 'The demonstration is temporarily unavailable.'
                     : 'La demostración no está disponible en este momento.'),

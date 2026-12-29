@@ -83,11 +83,13 @@ class _DashboardBody extends ConsumerWidget {
             Text(formatDisplayDate(DateTime.now()),
                 style: Theme.of(context).textTheme.labelSmall),
             Text(
-                state.isAuthenticated
-                    ? strings.accountTabLabel
-                    : (strings.isEnglish
-                        ? '●  Local profile'
-                        : '●  Perfil local'),
+                state.isAnonymous
+                    ? strings.guestLabel
+                    : state.isAuthenticated
+                        ? strings.accountTabLabel
+                        : (strings.isEnglish
+                            ? '●  Local profile'
+                            : '●  Perfil local'),
                 style: Theme.of(context).textTheme.labelSmall)
           ]),
           Text(

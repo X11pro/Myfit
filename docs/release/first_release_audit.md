@@ -1,5 +1,14 @@
 # Auditoría previa a la primera publicación
 
+## Actualización 2026-12-29
+
+El modo invitado en línea ya está desplegado, con demostraciones, IA,
+exportación y eliminación de cuenta. Las pruebas sobre Supabase real,
+Android, el ZIP de Chrome y el simulador iOS están registradas en
+[Killogram: revisión en TestFlight / App Store](apple_review.md). Quedan
+la QA completa en iPhone físico, el canal de soporte privado, la firma
+de distribución y el envío a Apple. Las notas de abajo son históricas.
+
 ## Actualización 2026-12-18
 
 - Se prepararon las seis capturas iPhone 6,3″ para la ficha UK y las guías

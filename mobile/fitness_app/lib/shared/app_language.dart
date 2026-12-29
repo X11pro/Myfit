@@ -19,8 +19,8 @@ class AppStrings {
       : 'Nutricion, entrenamiento y balance energetico en una sola app.';
 
   String get welcomeDescription => isEnglish
-      ? 'Use the app in guest mode now, or sign in when Supabase is configured.'
-      : 'Usa la app en modo invitado por ahora, o inicia sesion cuando Supabase este configurado.';
+      ? 'Start without an email. Guest records are saved in an online session on this device.'
+      : 'Empezá sin correo. Los registros de invitado se guardan en una sesión en línea de este dispositivo.';
 
   String get signInWithEmailButton =>
       isEnglish ? 'Sign in with email' : 'Entrar con email';
@@ -111,6 +111,26 @@ class AppStrings {
   String get continueGuest =>
       isEnglish ? 'Continue as guest' : 'Continuar como invitado';
 
+  String get guestLabel => isEnglish ? 'Guest' : 'Invitado';
+
+  String get guestSessionDescription => isEnglish
+      ? 'Guest session. Link an email to recover your account or sync with Chrome.'
+      : 'Sesión de invitado. Vinculá un correo para recuperar tu cuenta o sincronizar con Chrome.';
+
+  String get guestUnavailable => isEnglish
+      ? 'Could not open an online guest session. Try again or continue offline with limited features.'
+      : 'No se pudo abrir la sesión de invitado. Reintentá o continuá sin conexión con funciones limitadas.';
+
+  String get continueOffline =>
+      isEnglish ? 'Continue offline' : 'Continuar sin conexión';
+
+  String get linkGuestEmail =>
+      isEnglish ? 'Link an email' : 'Vincular un correo';
+
+  String get linkGuestDescription => isEnglish
+      ? 'Verify an email that is not already registered to keep your guest data and access it from other devices.'
+      : 'Verificá un correo que todavía no esté registrado para conservar tus datos de invitado y acceder desde otros dispositivos.';
+
   String signedInDescription(String? email) => isEnglish
       ? 'You are signed in${email == null || email.isEmpty ? '' : ' as $email'}.'
       : 'Tu sesion esta iniciada${email == null || email.isEmpty ? '' : ' como $email'}.';
@@ -124,13 +144,14 @@ class AppStrings {
       isEnglish ? 'Export my data' : 'Exportar mis datos';
 
   String get deleteMyDataButton =>
-      isEnglish ? 'Delete my data' : 'Borrar mis datos';
+      isEnglish ? 'Delete account' : 'Eliminar cuenta';
 
   String get deleteMyDataWarning => isEnglish
-      ? 'This deletes your remote $appName data. This action cannot be undone.'
-      : 'Esto borra tus datos remotos de $appName. Esta accion no se puede deshacer.';
+      ? 'This permanently deletes your $appName account and its data, including saved meals, photos and routines.'
+      : 'Esto elimina permanentemente tu cuenta de $appName y sus datos, incluidas comidas, fotos y rutinas guardadas.';
 
-  String get deleteMyDataConfirm => isEnglish ? 'Delete data' : 'Borrar datos';
+  String get deleteMyDataConfirm =>
+      isEnglish ? 'Delete account' : 'Eliminar cuenta';
 
   String get exportReadyMessage => isEnglish
       ? 'Your data export is ready below. You can copy it.'
@@ -141,9 +162,8 @@ class AppStrings {
   String get dataCopiedMessage =>
       isEnglish ? 'Data copied.' : 'Datos copiados.';
 
-  String get dataDeletedMessage => isEnglish
-      ? 'Your remote data was deleted.'
-      : 'Tus datos remotos fueron borrados.';
+  String get dataDeletedMessage =>
+      isEnglish ? 'Your account was deleted.' : 'Se eliminó tu cuenta.';
 
   String get welcomeScreenTitle => isEnglish ? 'Welcome' : 'Bienvenida';
 

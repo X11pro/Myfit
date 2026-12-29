@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,11 +10,25 @@ import '../core/config/app_env.dart';
 final appStateProvider =
     NotifierProvider<AppStateNotifier, AppState>(AppStateNotifier.new);
 
+const localHistoryOwnerKey = 'legacy_local_history_owner';
+
+Future<bool> canImportLocalHistory(String userId, String storageKey) async {
+  final prefs = await SharedPreferences.getInstance();
+  if (Supabase.instance.client.auth.currentUser?.id != userId) return false;
+  final owner = prefs.getString(localHistoryOwnerKey);
+  if (owner != null) return owner == userId;
+  final history = prefs.getString(storageKey);
+  if (history == null || history.isEmpty || history == '[]') return false;
+  return prefs.setString(localHistoryOwnerKey, userId);
+}
+
 class AppState {
   const AppState({
     required this.isLoading,
     required this.isAuthenticated,
     required this.isOnboardingComplete,
+    this.userId,
+    this.isAnonymous = false,
     this.authEmail,
     this.displayName,
     this.goal,
@@ -28,6 +43,8 @@ class AppState {
   final bool isLoading;
   final bool isAuthenticated;
   final bool isOnboardingComplete;
+  final String? userId;
+  final bool isAnonymous;
   final String? authEmail;
   final String? displayName;
   final String? goal;
@@ -62,6 +79,8 @@ class AppState {
       isLoading: isLoading ?? this.isLoading,
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
       isOnboardingComplete: isOnboardingComplete ?? this.isOnboardingComplete,
+      userId: userId,
+      isAnonymous: isAnonymous,
       authEmail: authEmail ?? this.authEmail,
       displayName: displayName ?? this.displayName,
       goal: goal ?? this.goal,
@@ -92,6 +111,8 @@ class AppStateNotifier extends Notifier<AppState> {
   static const _currentWeightKgKey = 'guest_current_weight_kg';
 
   StreamSubscription<AuthState>? _authSubscription;
+  Future<void>? _sessionLoad;
+  User? _sessionUser;
 
   @override
   AppState build() {
@@ -108,7 +129,7 @@ class AppStateNotifier extends Notifier<AppState> {
     final client = Supabase.instance.client;
 
     _authSubscription ??= client.auth.onAuthStateChange.listen((data) {
-      unawaited(_syncFromSession(data.session));
+      unawaited(restoreSession(data.session));
     });
 
     ref.onDispose(() {
@@ -116,7 +137,7 @@ class AppStateNotifier extends Notifier<AppState> {
       _authSubscription = null;
     });
 
-    Future<void>.microtask(() => _syncFromSession(client.auth.currentSession));
+    Future<void>.microtask(() => restoreSession(client.auth.currentSession));
 
     return const AppState(
       isLoading: true,
@@ -131,6 +152,19 @@ class AppStateNotifier extends Notifier<AppState> {
 
   void setAuthenticated(bool value) {
     state = state.copyWith(isAuthenticated: value);
+  }
+
+  Future<void> restoreSession(Session? session) {
+    final user = session?.user;
+    final previous = _sessionUser;
+    if (_sessionLoad != null &&
+        previous?.id == user?.id &&
+        previous?.isAnonymous == user?.isAnonymous &&
+        previous?.email == user?.email) {
+      return _sessionLoad!;
+    }
+    _sessionUser = user;
+    return _sessionLoad = _syncFromSession(user);
   }
 
   Future<void> completeOnboarding({
@@ -182,7 +216,7 @@ class AppStateNotifier extends Notifier<AppState> {
     try {
       final client = Supabase.instance.client;
 
-      await client.from('profiles').upsert({
+      final profile = {
         'user_id': user.id,
         'display_name': displayName,
         'goal': goal,
@@ -191,21 +225,28 @@ class AppStateNotifier extends Notifier<AppState> {
         'sex': sex,
         'date_of_birth': dateOfBirth?.toIso8601String().split('T').first,
         'height_cm': heightCm,
-      }, onConflict: 'user_id');
+      };
+      await client.from('profiles').upsert(profile, onConflict: 'user_id');
 
+      Map<String, dynamic>? bodyMetric;
       if (currentWeightKg != null) {
-        await client.from('body_metrics').insert({
+        bodyMetric = {
           'user_id': user.id,
           'date': DateTime.now().toUtc().toIso8601String().split('T').first,
           'weight_kg': currentWeightKg,
           'source': 'onboarding',
-        });
+        };
+        await client.from('body_metrics').insert(bodyMetric);
       }
 
+      await _cacheProfile(user.id, profile, bodyMetric);
+      if (client.auth.currentUser?.id != user.id) return;
       state = AppState(
         isLoading: false,
         isAuthenticated: true,
         isOnboardingComplete: true,
+        userId: user.id,
+        isAnonymous: user.isAnonymous,
         authEmail: user.email,
         displayName: displayName,
         goal: goal,
@@ -227,6 +268,11 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   Future<void> _loadLocalState() async {
+    final local = await _readLocalProfile();
+    if (_sessionUser == null) state = local;
+  }
+
+  Future<AppState> _readLocalProfile() async {
     final prefs = await SharedPreferences.getInstance();
     final displayName = prefs.getString(_displayNameKey);
     final goal = prefs.getString(_goalKey);
@@ -237,7 +283,7 @@ class AppStateNotifier extends Notifier<AppState> {
     final heightCm = prefs.getDouble(_heightCmKey);
     final currentWeightKg = prefs.getDouble(_currentWeightKgKey);
 
-    state = AppState(
+    return AppState(
       isLoading: false,
       isAuthenticated: false,
       isOnboardingComplete: displayName != null &&
@@ -301,30 +347,47 @@ class AppStateNotifier extends Notifier<AppState> {
     }
   }
 
-  Future<void> _syncFromSession(Session? session) async {
-    if (!AppEnv.hasSupabaseConfig) {
-      state = AppState.initial;
-      return;
-    }
-
-    final user = session?.user;
-
+  Future<void> _syncFromSession(User? user) async {
     if (user == null) {
+      state = AppState.initial.copyWith(isLoading: true);
       await _loadLocalState();
       return;
     }
 
-    state = state.copyWith(isLoading: true, isAuthenticated: true);
+    if (state.userId == user.id) {
+      final current = state;
+      state = AppState(
+        isLoading: false,
+        isAuthenticated: true,
+        isOnboardingComplete: current.isOnboardingComplete,
+        userId: user.id,
+        isAnonymous: user.isAnonymous,
+        authEmail: user.email,
+        displayName: current.displayName,
+        goal: current.goal,
+        jobActivityLevel: current.jobActivityLevel,
+        activityLevel: current.activityLevel,
+        sex: current.sex,
+        dateOfBirth: current.dateOfBirth,
+        heightCm: current.heightCm,
+        currentWeightKg: current.currentWeightKg,
+      );
+      return;
+    }
+
+    state = AppState.initial.copyWith(isLoading: true);
+    Map<String, dynamic>? profile;
+    Map<String, dynamic>? bodyMetric;
 
     try {
       final client = Supabase.instance.client;
-      final profile = await client
+      profile = await client
           .from('profiles')
           .select(
               'display_name, goal, job_activity_level, activity_level, sex, date_of_birth, height_cm')
           .eq('user_id', user.id)
           .maybeSingle();
-      final bodyMetric = await client
+      bodyMetric = await client
           .from('body_metrics')
           .select('weight_kg')
           .eq('user_id', user.id)
@@ -333,26 +396,51 @@ class AppStateNotifier extends Notifier<AppState> {
           .limit(1)
           .maybeSingle();
 
-      state = AppState(
-        isLoading: false,
-        isAuthenticated: true,
-        isOnboardingComplete: _isOnboardingComplete(profile, bodyMetric),
-        authEmail: user.email,
-        displayName: _asString(profile?['display_name']),
-        goal: _asString(profile?['goal']),
-        jobActivityLevel: _asString(profile?['job_activity_level']),
-        activityLevel: _asString(profile?['activity_level']),
-        sex: _asString(profile?['sex']),
-        dateOfBirth: _asDate(profile?['date_of_birth']),
-        heightCm: _asDouble(profile?['height_cm']),
-        currentWeightKg: _asDouble(bodyMetric?['weight_kg']),
-      );
+      if (!identical(_sessionUser, user)) return;
+      await _cacheProfile(user.id, profile, bodyMetric);
     } catch (_) {
-      state = const AppState(
-        isLoading: false,
-        isAuthenticated: true,
-        isOnboardingComplete: false,
-      );
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final cached = prefs.getString('profile_cache:${user.id}');
+        if (cached != null) {
+          final decoded = jsonDecode(cached) as Map<String, dynamic>;
+          profile = decoded['profile'] as Map<String, dynamic>?;
+          bodyMetric = decoded['bodyMetric'] as Map<String, dynamic>?;
+        }
+      } catch (_) {
+        // An unavailable cache does not prevent opening a valid session.
+      }
+    }
+    if (!identical(_sessionUser, user)) return;
+    state = AppState(
+      isLoading: false,
+      isAuthenticated: true,
+      isOnboardingComplete: _isOnboardingComplete(profile, bodyMetric),
+      userId: user.id,
+      isAnonymous: user.isAnonymous,
+      authEmail: user.email,
+      displayName: _asString(profile?['display_name']),
+      goal: _asString(profile?['goal']),
+      jobActivityLevel: _asString(profile?['job_activity_level']),
+      activityLevel: _asString(profile?['activity_level']),
+      sex: _asString(profile?['sex']),
+      dateOfBirth: _asDate(profile?['date_of_birth']),
+      heightCm: _asDouble(profile?['height_cm']),
+      currentWeightKg: _asDouble(bodyMetric?['weight_kg']),
+    );
+  }
+
+  Future<void> _cacheProfile(
+    String userId,
+    Map<String, dynamic>? profile,
+    Map<String, dynamic>? bodyMetric,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('profile_cache:$userId',
+          jsonEncode({'profile': profile, 'bodyMetric': bodyMetric}));
+    } catch (_) {
+      // The profile on the server remains authoritative.
     }
   }
 

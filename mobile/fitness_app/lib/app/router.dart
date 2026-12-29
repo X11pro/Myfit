@@ -30,12 +30,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/profile',
         builder: (context, state) => const OnboardingScreen(),
       ),
-      GoRoute(path: '/auth', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/auth',
+        builder: (context, state) => LoginScreen(
+          linkGuest: state.uri.queryParameters['link'] == '1',
+        ),
+      ),
       GoRoute(
         path: '/auth/verify',
         builder: (context, state) => LoginScreen(
           initialEmail: state.uri.queryParameters['email'] ?? '',
           startInCodeMode: true,
+          linkGuest: state.uri.queryParameters['link'] == '1',
         ),
       ),
       GoRoute(
@@ -83,11 +89,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       if (state.matchedLocation == '/') {
         return '/splash';
-      }
-
-      if (state.matchedLocation == '/dashboard' &&
-          !appState.isOnboardingComplete) {
-        return '/onboarding';
       }
 
       if (state.matchedLocation == '/onboarding' &&

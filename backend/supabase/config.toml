@@ -1,0 +1,6 @@
+[auth]
+enable_anonymous_sign_ins = true
+
+[auth.email.template.email_change]
+subject = "Killogram verification code / Código de verificación"
+content_path = "./supabase/templates/email-change.html"

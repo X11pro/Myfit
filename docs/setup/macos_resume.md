@@ -141,18 +141,25 @@ Si Myfit ya esta corriendo con `flutter run` en la Mac mini, ejecutar `r` en esa
 
 ## Abrir el simulador iOS
 
-En Terminal de la Mac mini:
+En la Mac mini, Xcode 27 usa **Device Hub** para mostrar los simuladores.
+La ruta verificada es `/Applications/Xcode.app/Contents/Applications/DeviceHub.app`.
+En Terminal, iniciar el iPhone 18 Pro y abrir su ventana:
 
 ```bash
-open -a Simulator
+udid=A048785F-667B-4FD7-97BD-CB97035601A4
+xcrun simctl bootstatus "$udid" -b
+open -a "$(xcode-select -p)/../Applications/DeviceHub.app" "devices://device/open?id=$udid"
 ```
 
-En este Mac concreto no se encontró `Simulator.app`, por lo que ese comando falla. Como alternativa headless, desde `mobile/fitness_app`:
+Si `simctl` no reconoce un runtime que figura como `Ready` en
+`xcrun simctl runtime list`, ejecutar `xcrun simctl runtime scan-and-mount`
+antes de volver a iniciar el dispositivo. Para compilar y abrir la app
+sin interfaz gráfica, desde `mobile/fitness_app`:
 
 ```bash
 flutter build ios --simulator
 xcrun simctl install A048785F-667B-4FD7-97BD-CB97035601A4 "build/ios/iphonesimulator/Runner.app"
-xcrun simctl launch A048785F-667B-4FD7-97BD-CB97035601A4 com.example.fitnessApp
+xcrun simctl launch A048785F-667B-4FD7-97BD-CB97035601A4 com.neanderlab.killogram
 ```
 
 Con el simulador iniciado, ejecutar la app desde el repositorio:

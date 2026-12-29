@@ -8,6 +8,7 @@ import '../../../shared/app_language.dart';
 import '../../../shared/app_state.dart';
 import '../../../shared/ui/widgets/premium_card.dart';
 import '../../../shared/ui/widgets/premium_screen.dart';
+import '../../auth/presentation/widgets/continue_as_guest_button.dart';
 
 class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
@@ -65,15 +66,19 @@ class SplashScreen extends ConsumerWidget {
             _HeroCard(
               title: appName,
               subtitle: strings.welcomeTagline,
-              supportingText: appState.isAuthenticated
-                  ? strings.signedInDescription(appState.authEmail)
-                  : strings.welcomeDescription,
+              supportingText: appState.isAnonymous
+                  ? strings.guestSessionDescription
+                  : appState.isAuthenticated
+                      ? strings.signedInDescription(appState.authEmail)
+                      : strings.welcomeDescription,
               isAuthenticated: appState.isAuthenticated,
             ),
             const SizedBox(height: 20),
             const _FeatureRow(),
             const SizedBox(height: 32),
+            if (!appState.isAuthenticated) const ContinueAsGuestButton(),
             if (showAuthButton) ...[
+              const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -82,34 +87,15 @@ class SplashScreen extends ConsumerWidget {
                   label: Text(strings.signInWithEmailButton),
                 ),
               ),
-              const SizedBox(height: 12),
             ],
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => context.go(
-                  appState.isOnboardingComplete ? '/dashboard' : '/onboarding',
-                ),
-                child: Text(
-                  appState.isAuthenticated
-                      ? strings.openProfileOrDashboardButton
-                      : (appState.isOnboardingComplete
-                          ? strings.continueGuest
-                          : strings.onboardingTitle),
-                ),
-              ),
-            ),
-            if (!appState.isAuthenticated &&
-                !appState.isOnboardingComplete) ...[
-              const SizedBox(height: 12),
+            if (appState.isAuthenticated)
               SizedBox(
                 width: double.infinity,
-                child: TextButton(
+                child: FilledButton(
                   onPressed: () => context.go('/dashboard'),
-                  child: Text(strings.continueGuest),
+                  child: Text(strings.openProfileOrDashboardButton),
                 ),
               ),
-            ],
           ],
         ),
       ),

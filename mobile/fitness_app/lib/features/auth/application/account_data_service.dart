@@ -25,16 +25,19 @@ class AccountDataService {
     return _map(payload['data']);
   }
 
-  Future<void> deleteMyData() async {
+  Future<void> deleteAccount() async {
     final response = await Supabase.instance.client.functions.invoke(
       'user-data-manage',
-      body: const {'action': 'delete'},
+      body: const {'action': 'deleteAccount'},
     );
 
     final payload = _map(response.data);
     final error = payload['error']?.toString().trim();
     if (error != null && error.isNotEmpty) {
       throw StateError(error);
+    }
+    if (payload['accountDeleted'] != true) {
+      throw StateError('The server did not confirm account deletion.');
     }
   }
 

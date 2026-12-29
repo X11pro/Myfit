@@ -1,9 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-type ManagePayload = {
-  action?: 'export' | 'delete'
-}
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -12,6 +8,9 @@ const corsHeaders = {
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
+  }
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed.' }, 405)
   }
 
   try {
@@ -24,8 +23,10 @@ Deno.serve(async (request) => {
       throw new Error('Missing Supabase configuration or auth header.')
     }
 
-    const payload = (await request.json()) as ManagePayload
-    const action = payload.action ?? 'export'
+    const { action = 'export' } = await request.json()
+    if (action !== 'export' && action !== 'delete' && action !== 'deleteAccount') {
+      return jsonResponse({ error: 'Invalid action.' }, 400)
+    }
 
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
@@ -38,7 +39,15 @@ Deno.serve(async (request) => {
     } = await userClient.auth.getUser()
 
     if (userError || !user) {
-      throw new Error('User session is not valid anymore.')
+      return jsonResponse({ error: 'User session is not valid anymore.' }, 401)
+    }
+
+    if (action === 'deleteAccount') {
+      await deletePhotoFiles(serviceClient, user.id)
+      // All private tables reference auth.users or a parent row with ON DELETE CASCADE.
+      const { error } = await serviceClient.auth.admin.deleteUser(user.id)
+      if (error) throw error
+      return jsonResponse({ accountDeleted: true }, 200)
     }
 
     if (action === 'delete') {
@@ -50,20 +59,24 @@ Deno.serve(async (request) => {
     return jsonResponse({ data: exportPayload }, 200)
   } catch (error) {
     return jsonResponse(
-      { error: error instanceof Error ? error.message : 'Unknown error' },
-      400,
+      { error: 'Could not complete the account data request.' },
+      500,
     )
   }
 })
 
 async function exportUserData(supabase: ReturnType<typeof createClient>, userId: string) {
-  const [profile, bodyMetrics, mealPhotos, mealEntries, workoutSessions, gymSets] = await Promise.all([
+  const [profile, bodyMetrics, mealPhotos, mealEntries, workoutSessions, gymSets,
+    workoutRoutines, dailyEnergySummary, supplementRecommendations] = await Promise.all([
     selectTable(supabase, 'profiles', userId),
     selectTable(supabase, 'body_metrics', userId),
     selectTable(supabase, 'meal_photos', userId),
     selectTable(supabase, 'meal_entries', userId),
     selectTable(supabase, 'workout_sessions', userId),
     selectGymSets(supabase, userId),
+    selectTable(supabase, 'workout_routines', userId),
+    selectTable(supabase, 'daily_energy_summary', userId),
+    selectTable(supabase, 'supplement_recommendations', userId),
   ])
 
   return {
@@ -75,6 +88,25 @@ async function exportUserData(supabase: ReturnType<typeof createClient>, userId:
     mealEntries,
     workoutSessions,
     gymSets,
+    workoutRoutines,
+    dailyEnergySummary,
+    supplementRecommendations,
+  }
+}
+
+async function deletePhotoFiles(supabase: ReturnType<typeof createClient>, userId: string) {
+  const bucket = supabase.storage.from('meal-photos')
+  // Uploads use flat paths under the user's folder. List from the bucket so
+  // uploads that failed before inserting meal_photos are also removed.
+  for (;;) {
+    const { data: files, error } = await bucket.list(userId, { limit: 100 })
+    if (error) throw error
+    if (!files.length) return
+    const { data: removed, error: removeError } = await bucket.remove(
+      files.map(({ name }) => `${userId}/${name}`),
+    )
+    if (removeError) throw removeError
+    if (!removed?.length) throw new Error('No photo files were removed.')
   }
 }
 
@@ -113,24 +145,37 @@ async function selectTable(
   table: string,
   userId: string,
 ) {
-  const { data, error } = await supabase.from(table).select('*').eq('user_id', userId)
-  if (error) {
-    throw error
-  }
-  return data ?? []
+  return readPages(async (start, end) =>
+    await supabase.from(table)
+      .select('*')
+      .eq('user_id', userId)
+      .order(table === 'workout_routines' ? 'user_id' : 'id')
+      .range(start, end)
+  )
 }
 
 async function selectGymSets(supabase: ReturnType<typeof createClient>, userId: string) {
-  const { data, error } = await supabase
-    .from('gym_sets')
-    .select('*, workout_sessions!inner(user_id)')
-    .eq('workout_sessions.user_id', userId)
+  return readPages(async (start, end) =>
+    await supabase.from('gym_sets')
+      .select('*, workout_sessions!inner()')
+      .eq('workout_sessions.user_id', userId)
+      .order('id')
+      .range(start, end)
+  )
+}
 
-  if (error) {
-    throw error
+async function readPages<T>(
+  read: (start: number, end: number) => Promise<{ data: T[] | null; error: unknown }>,
+) {
+  const pageSize = 500
+  const rows: T[] = []
+  for (let start = 0;; start += pageSize) {
+    const { data, error } = await read(start, start + pageSize - 1)
+    if (error) throw error
+    const page = data ?? []
+    rows.push(...page)
+    if (page.length < pageSize) return rows
   }
-
-  return (data ?? []).map(({ workout_sessions, ...rest }) => rest)
 }
 
 async function deleteTable(

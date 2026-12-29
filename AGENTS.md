@@ -50,7 +50,7 @@ If the user writes the keyword `EMU` in uppercase, treat it as an Android emulat
 - The configured SSH identity is `~/.ssh/id_ed25519_macmini`; both Mac mini synchronization scripts use it by default. Override it only through `MYFIT_MACMINI_SSH_KEY` when needed.
 - Run `scripts/git/sync_to_macmini.sh Mariano@192.168.1.244 /Volumes/HDD/Github/Myfit` when a committed Git synchronization is required. The script refuses a dirty worktree and never creates commits automatically.
 - Start `scripts/git/watch_sync_to_macmini.sh Mariano@192.168.1.244 /Users/macmini/Projects/Myfit` in the background. It mirrors source changes to the Mac mini every 3 seconds without syncing secrets or generated artifacts.
-- Provide the Mac mini command `open -a Simulator` to open the iOS Simulator, followed by `flutter run -d ios --dart-define-from-file=dart_defines.local.json` from `/Volumes/HDD/Github/Myfit/mobile/fitness_app` to launch Myfit. See `docs/setup/macos_resume.md` for the headless alternative if Simulator is unavailable.
+- On the Mac mini, open the iOS simulator in Xcode 27's Device Hub using the device URL in `docs/setup/macos_resume.md`, then run `flutter run -d ios --dart-define-from-file=dart_defines.local.json` from `/Volumes/HDD/Github/Myfit/mobile/fitness_app` to launch Myfit. The same guide has the headless alternative.
 
 ## Current repository state
 

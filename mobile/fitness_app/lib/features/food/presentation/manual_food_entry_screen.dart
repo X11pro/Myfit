@@ -24,6 +24,7 @@ import '../application/manual_food_entries_controller.dart';
 import '../domain/barcode_food_lookup_result.dart';
 import '../domain/manual_food_entry.dart';
 import 'barcode_scanner_screen.dart';
+import 'confirm_nutrition_ai.dart';
 import '../../../shared/ui/theme/app_theme.dart';
 import '../../dashboard/application/daily_targets_calculator.dart';
 import '../../../shared/widgets/myfit_bottom_nav.dart';
@@ -663,8 +664,9 @@ class _ManualFoodEntryScreenState extends ConsumerState<ManualFoodEntryScreen> {
       return _toDataUrl(bytes, image.mimeType);
     }
 
+    final userId = ref.read(appStateProvider).userId ?? 'local';
     final directory = await getApplicationDocumentsDirectory();
-    final photosDirectory = Directory('${directory.path}/meal_photos');
+    final photosDirectory = Directory('${directory.path}/meal_photos/$userId');
 
     if (!await photosDirectory.exists()) {
       await photosDirectory.create(recursive: true);
@@ -696,6 +698,7 @@ class _ManualFoodEntryScreenState extends ConsumerState<ManualFoodEntryScreen> {
       return;
     }
 
+    if (!await confirmNutritionAi(context, strings) || !mounted) return;
     setState(() => _isAnalyzing = true);
 
     try {

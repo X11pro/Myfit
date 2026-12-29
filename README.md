@@ -23,6 +23,9 @@ Este repositorio ya incluye:
 
 ## Landing de Killogram
 
+- [Sitio](https://x11pro.github.io/Myfit/) · [Privacidad](https://x11pro.github.io/Myfit/privacy.html) · [Soporte](https://x11pro.github.io/Myfit/support.html)
+- [Preparación de App Review y estado de QA](docs/release/apple_review.md).
+
 La página estática para presentar la app en inglés británico está en
 [`website/`](website/). Incluye las capturas aprobadas de iPhone, las funciones
 principales y el recorrido Chrome → iPhone. Para verla desde la raíz:
@@ -66,9 +69,9 @@ Myfit/
 
 ## Siguientes pasos tecnicos
 
-1. Verificar la reproducción de demostraciones en iPhone y el guardado de rutinas Chrome → móvil con la misma cuenta.
-2. Preparar firma Android, política de privacidad pública y soporte export/delete.
-3. Consolidar migración guest a cuenta y rehidratación remota.
+1. Verificar en el iPhone físico las demostraciones, el vínculo de correo y la recarga de rutinas desde Chrome.
+2. Completar firma de distribución Android/iOS, App Store Connect y el canal privado de soporte.
+3. Consolidar la fusión con una cuenta existente y los conflictos de sincronización entre dispositivos.
 4. Continuar con Health Connect/HealthKit después de esos cierres.
 
 ## Retomar en otro sistema

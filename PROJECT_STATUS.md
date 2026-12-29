@@ -1,8 +1,36 @@
 # Killogram — Estado del proyecto
 
-Actualizado: 2026-12-20.
+Actualizado: 2026-12-29.
 
-## Punto de reanudación
+El Bundle ID actual del target iOS es `com.neanderlab.killogram`. La build
+anterior con `com.example.fitnessApp` se instala como una app distinta.
+
+La build `0.1.0 (1)` ya está firmada para distribución y exportada como
+`/Users/macmini/Downloads/Killogram-0.1.0-1-AppStore.ipa`. Falta subirla a
+App Store Connect. Ver [preparación de App Review](docs/release/apple_review.md).
+
+## Cierre de invitado y App Review (2026-12-29)
+
+- **Continuar como invitado** abre una cuenta anónima de Supabase y el
+  dashboard sin correo, OTP ni perfil obligatorio. El perfil se puede
+  configurar después. **Vincular un correo** está disponible para un correo
+  nuevo si se desea recuperación o sincronización con Chrome.
+- Demostraciones abiertas a invitados autenticados; exportación incluye
+  rutinas; **Eliminar cuenta** borra la identidad, registros y fotos
+  privadas. La IA requiere confirmar el envío a terceros.
+- Landing, [privacidad](https://x11pro.github.io/Myfit/privacy.html) y
+  [soporte](https://x11pro.github.io/Myfit/support.html) publicados en GitHub
+  Pages. [Notas para revisión y comprobaciones](docs/release/apple_review.md).
+- Verificados contra producción: sesión invitada, RLS, fotos, IA, barcode,
+  demos, exportación, eliminación y OTP/guardado de rutinas desde Chrome.
+  Recorrido de invitado, video y borrado verificado en el AVD. Build de
+  simulador iOS instalada y abierta.
+- Punto de reanudación: iPhone 16 conectado y desbloqueado, verificación
+  del correo real y del flujo Chrome → iPhone, canal privado de soporte y
+  firma/configuración de distribución en App Store Connect. Sigue pendiente
+  la fusión con cuentas de correo existentes. No enviado a TestFlight.
+
+## Estado previo (2026-12-20)
 
 El nombre de la app móvil es **Killogram**. Las builds con el icono nuevo y
 los marcadores de **Entreno** y **Rutina semanal** están instaladas y abrieron

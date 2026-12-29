@@ -29,7 +29,8 @@ final todayWeightEntryProvider = Provider<DailyWeightEntry?>((ref) {
 
 class DailyWeightEntriesNotifier extends Notifier<List<DailyWeightEntry>> {
   static const _guestStorageKey = 'daily_weight_entries';
-  static const _authCacheStorageKey = 'daily_weight_entries_auth_cache';
+  String get _authCacheStorageKey =>
+      'daily_weight_entries_auth_cache:${_currentScopeKey()}';
   String? _lastScopeKey;
   int _loadToken = 0;
   bool _didSetupScopeListener = false;
@@ -59,6 +60,7 @@ class DailyWeightEntriesNotifier extends Notifier<List<DailyWeightEntry>> {
 
     _lastScopeKey = scopeKey;
     final token = ++_loadToken;
+    state = const [];
     if (userId == null) {
       await _loadGuestEntries(token);
       return;
@@ -85,8 +87,10 @@ class DailyWeightEntriesNotifier extends Notifier<List<DailyWeightEntry>> {
     ]..sort((a, b) => b.dateKey.compareTo(a.dateKey));
 
     if (_isAuthenticated) {
+      final cacheKey = _authCacheStorageKey;
+      final scope = _lastScopeKey;
       await _upsertRemoteTodayWeight(todayKey, weightKg);
-      await _persistEntries(_authCacheStorageKey);
+      if (_lastScopeKey == scope) await _persistEntries(cacheKey);
       return;
     }
 
@@ -110,6 +114,9 @@ class DailyWeightEntriesNotifier extends Notifier<List<DailyWeightEntry>> {
     required int token,
     required bool seedFromGuestIfEmpty,
   }) async {
+    if (token != _loadToken) return;
+    final cacheKey = _authCacheStorageKey;
+    final userId = _currentScopeKey();
     try {
       final client = Supabase.instance.client;
       final rows = await client
@@ -120,10 +127,14 @@ class DailyWeightEntriesNotifier extends Notifier<List<DailyWeightEntry>> {
           .order('created_at', ascending: false);
 
       var entries = _mapRemoteWeights(rows);
-      if (entries.isEmpty && seedFromGuestIfEmpty) {
+      if (token != _loadToken) return;
+      if (entries.isEmpty &&
+          seedFromGuestIfEmpty &&
+          await canImportLocalHistory(userId, _guestStorageKey)) {
         final guestEntries = await _readEntries(_guestStorageKey);
         if (guestEntries.isNotEmpty) {
           for (final entry in guestEntries) {
+            if (token != _loadToken) return;
             await _upsertRemoteTodayWeight(entry.dateKey, entry.weightKg);
           }
           final seededRows = await client
@@ -141,9 +152,9 @@ class DailyWeightEntriesNotifier extends Notifier<List<DailyWeightEntry>> {
       }
 
       state = entries;
-      await _persistEntries(_authCacheStorageKey);
+      await _persistEntries(cacheKey);
     } catch (_) {
-      final cached = await _readEntries(_authCacheStorageKey);
+      final cached = await _readEntries(cacheKey);
       if (token != _loadToken) {
         return;
       }

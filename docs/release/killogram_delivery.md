@@ -1,6 +1,6 @@
 # Killogram — Entrega para tiendas y web
 
-Fecha: 2026-12-18.
+Entrega original: 2026-12-18. Capturas de iPad añadidas: 2026-12-29.
 
 ## Archivos finales
 
@@ -24,6 +24,16 @@ Flutter adicionales y la extensión real ejecutada en Chromium con datos
 de prueba. La lámina adicional muestra un ejemplo de la rutina, no una
 prueba del traspaso real.
 
+## Capturas para iPad de 13″
+
+- ZIP con cuatro PNG numerados: `~/Downloads/Killogram-App-Store-UK-iPad-13.zip`
+  en CachyOS y `/Users/macmini/Downloads/Killogram-App-Store-UK-iPad-13.zip`
+  en la Mac mini. Las cuatro imágenes sueltas están en la carpeta homónima;
+  la vista previa es `Killogram-iPad-13-Preview.jpg`, también en Descargas.
+- Orden: balance diario, estimación con foto, rutina semanal y progreso.
+  Capturas nativas del iPad Pro de 13″ (M5) con datos de ejemplo, enmarcadas
+  como las de iPhone. PNG RGB de **2064 × 2752 px**, en inglés británico.
+
 ## Landing
 
 El código y sus recursos web optimizados están en [`website/`](../../website/).
@@ -33,9 +43,9 @@ ver el [comando local](../../README.md#landing-de-killogram).
 
 ## Punto de publicación
 
-- **App Store Connect:** usar la localización inglesa UK y subir las seis
-  imágenes en su orden. La publicación y la distribución iOS siguen
-  pendientes.
+- **App Store Connect:** usar la localización inglesa UK. Subir las seis
+  imágenes del paquete de iPhone y las cuatro del paquete de iPad de 13″
+  en sus respectivas secciones y en el orden indicado.
 - **Chrome Web Store:** [generar o probar el ZIP](../setup/chrome_routine_builder.md),
   completar ficha y privacidad, probar Chrome → iPhone con la misma cuenta
   y enviar a revisión cuando corresponda.

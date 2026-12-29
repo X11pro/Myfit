@@ -18,6 +18,7 @@ import '../../../shared/widgets/app_top_bar.dart';
 import '../application/barcode_lookup_service.dart';
 import '../domain/barcode_food_lookup_result.dart';
 import 'barcode_scanner_screen.dart';
+import 'confirm_nutrition_ai.dart';
 
 class SharedFoodCatalogScreen extends ConsumerStatefulWidget {
   const SharedFoodCatalogScreen({super.key});
@@ -271,6 +272,10 @@ class _SharedFoodCatalogScreenState
       return;
     }
 
+    if (_imageBase64 != null &&
+        (!await confirmNutritionAi(context, strings) || !mounted)) {
+      return;
+    }
     setState(() => _isBusy = true);
     try {
       final response = await Supabase.instance.client.functions.invoke(
@@ -444,6 +449,10 @@ class _SharedFoodCatalogScreenState
       return;
     }
 
+    if (_imageBase64 != null &&
+        (!await confirmNutritionAi(context, strings) || !mounted)) {
+      return;
+    }
     setState(() => _isBusy = true);
     try {
       final response = await Supabase.instance.client.functions.invoke(

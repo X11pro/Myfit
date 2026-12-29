@@ -76,15 +76,15 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405)
 
   const token = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1]
-  if (!token) return json({ error: 'Sign in to view demonstrations.' }, 401)
+  if (!token) return json({ error: 'An online session is required.' }, 401)
 
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_ANON_KEY')!,
   )
   const { data: { user }, error } = await supabase.auth.getUser(token)
-  if (error || !user || user.is_anonymous) {
-    return json({ error: 'Sign in to view demonstrations.' }, 401)
+  if (error || !user) {
+    return json({ error: 'An online session is required.' }, 401)
   }
 
   const payload = await request.json().catch(() => null)

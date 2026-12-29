@@ -89,7 +89,8 @@ final recentWorkoutExerciseNamesProvider = Provider<List<String>>((ref) {
 class ManualWorkoutSessionsNotifier
     extends Notifier<List<ManualWorkoutSession>> {
   static const _guestStorageKey = 'manual_workout_sessions';
-  static const _authCacheStorageKey = 'manual_workout_sessions_auth_cache';
+  String get _authCacheStorageKey =>
+      'manual_workout_sessions_auth_cache:${_currentScopeKey()}';
   String? _lastScopeKey;
   int _loadToken = 0;
   bool _didSetupScopeListener = false;
@@ -120,6 +121,7 @@ class ManualWorkoutSessionsNotifier
 
     _lastScopeKey = scopeKey;
     final token = ++_loadToken;
+    state = const [];
     if (userId == null) {
       await _loadGuestEntries(token);
       return;
@@ -235,9 +237,10 @@ class ManualWorkoutSessionsNotifier
 
     if (_isAuthenticated) {
       final updated = state.firstWhere((entry) => entry.id == id);
+      final token = _loadToken;
       await _updateRemoteSession(updated);
       await _loadRemoteEntries(
-        token: _loadToken,
+        token: token,
         seedFromGuestIfEmpty: false,
       );
       return;
@@ -251,11 +254,13 @@ class ManualWorkoutSessionsNotifier
     _loadToken++;
     state = state.where((entry) => entry.id != id).toList();
     if (_isAuthenticated) {
+      final scope = _currentScopeKey();
+      final cacheKey = _authCacheStorageKey;
       await Supabase.instance.client
           .from('workout_sessions')
           .delete()
           .eq('id', id);
-      await _persistEntries(_authCacheStorageKey);
+      if (_currentScopeKey() == scope) await _persistEntries(cacheKey);
       return;
     }
 
@@ -279,6 +284,9 @@ class ManualWorkoutSessionsNotifier
     required int token,
     required bool seedFromGuestIfEmpty,
   }) async {
+    if (token != _loadToken) return;
+    final cacheKey = _authCacheStorageKey;
+    final userId = _currentScopeKey();
     try {
       final client = Supabase.instance.client;
       final rows = await client
@@ -290,10 +298,14 @@ class ManualWorkoutSessionsNotifier
           .order('started_at', ascending: false);
 
       var sessions = _mapRemoteSessions(rows);
-      if (sessions.isEmpty && seedFromGuestIfEmpty) {
+      if (token != _loadToken) return;
+      if (sessions.isEmpty &&
+          seedFromGuestIfEmpty &&
+          await canImportLocalHistory(userId, _guestStorageKey)) {
         final guestEntries = await _readEntries(_guestStorageKey);
         if (guestEntries.isNotEmpty) {
           for (final session in guestEntries) {
+            if (token != _loadToken) return;
             await _insertRemoteSession(session);
           }
           final seededRows = await client
@@ -312,9 +324,9 @@ class ManualWorkoutSessionsNotifier
       }
 
       state = sessions;
-      await _persistEntries(_authCacheStorageKey);
+      await _persistEntries(cacheKey);
     } catch (_) {
-      final cached = await _readEntries(_authCacheStorageKey);
+      final cached = await _readEntries(cacheKey);
       if (token != _loadToken) {
         return;
       }

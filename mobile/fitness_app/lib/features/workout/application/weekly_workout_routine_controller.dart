@@ -16,26 +16,19 @@ final weeklyWorkoutRoutineProvider =
 
 class WeeklyWorkoutRoutineNotifier extends Notifier<WorkoutRoutineLibrary> {
   static const _storageKey = 'weekly_workout_routine';
-  bool _localLoaded = false;
-  bool _localReady = false;
-  String? _remoteUserId;
+  String? _scopeKey;
+  int _loadToken = 0;
+  Future<void> _pendingWrite = Future.value();
 
   @override
   WorkoutRoutineLibrary build() {
-    ref.listen<AppState>(appStateProvider, (previous, next) {
-      if (next.isAuthenticated &&
-          previous?.isAuthenticated != true &&
-          _localReady) {
-        Future<void>.microtask(_rehydrateRemote);
-      }
-      if (!next.isAuthenticated) {
-        _remoteUserId = null;
-      }
+    ref.listen<AppState>(appStateProvider, (_, next) {
+      if (!next.isLoading) unawaited(_loadScope(next.userId));
     });
-    if (!_localLoaded) {
-      _localLoaded = true;
-      Future<void>.microtask(_loadLocal);
-    }
+    Future<void>.microtask(() async {
+      final account = ref.read(appStateProvider);
+      if (!account.isLoading) await _loadScope(account.userId);
+    });
     return const WorkoutRoutineLibrary();
   }
 
@@ -141,102 +134,93 @@ class WeeklyWorkoutRoutineNotifier extends Notifier<WorkoutRoutineLibrary> {
   }
 
   Future<void> refreshFromRemote() async {
-    _remoteUserId = null;
-    await _rehydrateRemote();
+    await _pendingWrite;
+    await _rehydrateRemote(ref.read(appStateProvider).userId, ++_loadToken);
   }
 
-  Future<void> _loadLocal() async {
-    final prefs = await SharedPreferences.getInstance();
-    final rawRoutine = prefs.getString(_storageKey);
-    if (rawRoutine == null || rawRoutine.isEmpty) {
-      _localReady = true;
-      await _rehydrateRemote();
-      return;
-    }
+  String _keyFor(String? userId) =>
+      userId == null ? _storageKey : '$_storageKey:$userId';
 
+  Future<void> _loadScope(String? userId) async {
+    final key = _keyFor(userId);
+    if (_scopeKey == key) return;
+    _scopeKey = key;
+    final token = ++_loadToken;
+    state = const WorkoutRoutineLibrary();
+    final prefs = await SharedPreferences.getInstance();
+    if (token != _loadToken) return;
+    final rawRoutine = prefs.getString(key);
     try {
-      final decoded = Map<String, dynamic>.from(jsonDecode(rawRoutine) as Map);
-      if (decoded.containsKey('routines')) {
-        state = WorkoutRoutineLibrary.fromJson(decoded);
-      } else {
-        final routine = WeeklyWorkoutRoutine.fromJson(decoded);
-        final migrated = WeeklyWorkoutRoutine(
-          id: DateTime.now().microsecondsSinceEpoch.toString(),
-          name: routine.name,
-          blocksByWeekday: routine.blocksByWeekday,
-        );
-        state = WorkoutRoutineLibrary(
-          routines: [migrated],
-          activeRoutineId: migrated.id,
-        );
-        await _persistLocal();
+      if (rawRoutine != null && rawRoutine.isNotEmpty) {
+        final decoded =
+            Map<String, dynamic>.from(jsonDecode(rawRoutine) as Map);
+        if (decoded.containsKey('routines')) {
+          state = WorkoutRoutineLibrary.fromJson(decoded);
+        } else {
+          final routine = WeeklyWorkoutRoutine.fromJson(decoded);
+          final migrated = WeeklyWorkoutRoutine(
+            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            name: routine.name,
+            blocksByWeekday: routine.blocksByWeekday,
+          );
+          state = WorkoutRoutineLibrary(
+            routines: [migrated],
+            activeRoutineId: migrated.id,
+          );
+          await prefs.setString(key, jsonEncode(state.toJson()));
+        }
       }
     } catch (_) {
       state = const WorkoutRoutineLibrary();
     }
-    _localReady = true;
-    await _rehydrateRemote();
+    await _rehydrateRemote(userId, token);
   }
 
   Future<void> _persistAndSync() async {
-    await _persistLocal();
-    await _syncRemote();
-  }
-
-  Future<void> _persistLocal() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_storageKey, jsonEncode(state.toJson()));
-  }
-
-  Future<void> _rehydrateRemote() async {
-    if (!AppEnv.hasSupabaseConfig) {
-      return;
+    final userId = ref.read(appStateProvider).userId;
+    final library = state.toJson();
+    ++_loadToken;
+    final previous = _pendingWrite;
+    Future<void> save() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_keyFor(userId), jsonEncode(library));
+      if (userId == null || !AppEnv.hasSupabaseConfig) return;
+      final client = Supabase.instance.client;
+      if (client.auth.currentUser?.id != userId) return;
+      try {
+        await client.from('workout_routines').upsert({
+          'user_id': userId,
+          'library': library,
+        }, onConflict: 'user_id');
+      } catch (_) {
+        // The local copy remains available while offline.
+      }
     }
 
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null || _remoteUserId == user.id) {
-      return;
-    }
-    _remoteUserId = user.id;
+    await (_pendingWrite =
+        previous.then((_) => save(), onError: (Object _) => save()));
+  }
 
+  Future<void> _rehydrateRemote(String? userId, int token) async {
+    if (userId == null || !AppEnv.hasSupabaseConfig) return;
+    final client = Supabase.instance.client;
+    if (client.auth.currentUser?.id != userId) return;
     try {
-      final row = await Supabase.instance.client
+      final row = await client
           .from('workout_routines')
           .select('library')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .maybeSingle();
-      if (row == null) {
-        await _syncRemote();
-        return;
-      }
-
+      if (row == null || token != _loadToken) return;
       final library = WorkoutRoutineLibrary.fromJson(
         Map<String, dynamic>.from(row['library'] as Map),
       );
+      final prefs = await SharedPreferences.getInstance();
+      if (token != _loadToken) return;
       state = library;
-      await _persistLocal();
+      await prefs.setString(_keyFor(userId), jsonEncode(library.toJson()));
     } catch (_) {
       // Keep the local routine library available while offline or before migration.
-    }
-  }
-
-  Future<void> _syncRemote() async {
-    if (!AppEnv.hasSupabaseConfig) {
-      return;
-    }
-
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) {
-      return;
-    }
-
-    try {
-      await Supabase.instance.client.from('workout_routines').upsert({
-        'user_id': user.id,
-        'library': state.toJson(),
-      }, onConflict: 'user_id');
-    } catch (_) {
-      // The local copy is the offline fallback; a later user edit retries sync.
     }
   }
 }

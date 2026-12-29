@@ -90,7 +90,8 @@ final todayNutritionSummaryProvider = Provider<DailyNutritionSummary?>((ref) {
 
 class ManualFoodEntriesNotifier extends Notifier<List<ManualFoodEntry>> {
   static const _guestStorageKey = 'manual_food_entries';
-  static const _authCacheStorageKey = 'manual_food_entries_auth_cache';
+  String get _authCacheStorageKey =>
+      'manual_food_entries_auth_cache:${_currentScopeKey()}';
   String? _lastScopeKey;
   int _loadToken = 0;
   bool _didSetupScopeListener = false;
@@ -116,6 +117,7 @@ class ManualFoodEntriesNotifier extends Notifier<List<ManualFoodEntry>> {
 
     _lastScopeKey = scopeKey;
     final token = ++_loadToken;
+    state = const [];
     if (!_isAuthenticated) {
       await _loadGuestEntries(token);
       return;
@@ -164,10 +166,13 @@ class ManualFoodEntriesNotifier extends Notifier<List<ManualFoodEntry>> {
     );
 
     if (_isAuthenticated) {
+      final scope = _currentScopeKey();
+      final cacheKey = _authCacheStorageKey;
       final inserted = await _insertRemoteEntry(draft, stableId: true);
+      if (_currentScopeKey() != scope) return;
       state = [inserted, ...state.where((entry) => entry.id != inserted.id)]
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      await _persistEntries(_authCacheStorageKey);
+      await _persistEntries(cacheKey);
       return;
     }
 
@@ -225,9 +230,11 @@ class ManualFoodEntriesNotifier extends Notifier<List<ManualFoodEntry>> {
     ];
 
     if (_isAuthenticated) {
+      final scope = _currentScopeKey();
+      final cacheKey = _authCacheStorageKey;
       final updated = state.firstWhere((entry) => entry.id == id);
       await _updateRemoteEntry(updated);
-      await _persistEntries(_authCacheStorageKey);
+      if (_currentScopeKey() == scope) await _persistEntries(cacheKey);
       return;
     }
 
@@ -243,11 +250,13 @@ class ManualFoodEntriesNotifier extends Notifier<List<ManualFoodEntry>> {
         );
     state = state.where((entry) => entry.id != id).toList();
     if (_isAuthenticated) {
+      final scope = _currentScopeKey();
+      final cacheKey = _authCacheStorageKey;
       if (removedEntry != null) {
         await _deleteRemotePhoto(removedEntry);
       }
       await Supabase.instance.client.from('meal_entries').delete().eq('id', id);
-      await _persistEntries(_authCacheStorageKey);
+      if (_currentScopeKey() == scope) await _persistEntries(cacheKey);
       return;
     }
 
@@ -279,6 +288,9 @@ class ManualFoodEntriesNotifier extends Notifier<List<ManualFoodEntry>> {
     required int token,
     required bool seedFromGuestIfEmpty,
   }) async {
+    if (token != _loadToken) return;
+    final cacheKey = _authCacheStorageKey;
+    final userId = _currentScopeKey();
     try {
       final remoteRows = await Supabase.instance.client
           .from('meal_entries')
@@ -289,17 +301,21 @@ class ManualFoodEntriesNotifier extends Notifier<List<ManualFoodEntry>> {
           .order('meal_date', ascending: false)
           .order('created_at', ascending: false);
 
-      final cachedEntries = await _readEntries(_authCacheStorageKey);
+      final cachedEntries = await _readEntries(cacheKey);
       var entries = await _mapRemoteEntries(
         remoteRows,
         cachedEntries: cachedEntries,
       );
 
-      if (entries.isEmpty && seedFromGuestIfEmpty) {
+      if (token != _loadToken) return;
+      if (entries.isEmpty &&
+          seedFromGuestIfEmpty &&
+          await canImportLocalHistory(userId, _guestStorageKey)) {
         final guestEntries = await _readEntries(_guestStorageKey);
         if (guestEntries.isNotEmpty) {
           final seeded = <ManualFoodEntry>[];
           for (final entry in guestEntries) {
+            if (token != _loadToken) return;
             seeded.add(await _insertRemoteEntry(entry));
           }
           entries = seeded..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -311,9 +327,9 @@ class ManualFoodEntriesNotifier extends Notifier<List<ManualFoodEntry>> {
       }
 
       state = entries;
-      await _persistEntries(_authCacheStorageKey);
+      await _persistEntries(cacheKey);
     } catch (_) {
-      final cached = await _readEntries(_authCacheStorageKey);
+      final cached = await _readEntries(cacheKey);
       if (token != _loadToken) {
         return;
       }

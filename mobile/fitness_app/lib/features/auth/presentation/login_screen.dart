@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_env.dart';
 import '../application/account_data_service.dart';
@@ -16,14 +17,20 @@ import '../../../shared/ui/widgets/premium_card.dart';
 import '../../../shared/ui/widgets/premium_screen.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../application/auth_controller.dart';
+import 'widgets/continue_as_guest_button.dart';
 import 'widgets/otp_code_input.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen(
-      {super.key, this.initialEmail = '', this.startInCodeMode = false});
+  const LoginScreen({
+    super.key,
+    this.initialEmail = '',
+    this.startInCodeMode = false,
+    this.linkGuest = false,
+  });
 
   final String initialEmail;
   final bool startInCodeMode;
+  final bool linkGuest;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -38,6 +45,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _verificationError;
   Timer? _resendTimer;
   int _secondsUntilResend = 60;
+  bool _deleting = false;
+  String get _emailFormPath => widget.linkGuest ? '/auth?link=1' : '/auth';
 
   @override
   void initState() {
@@ -64,8 +73,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final appState = ref.watch(appStateProvider);
     final controller = ref.read(authControllerProvider);
     final isConfigured = AppEnv.hasSupabaseConfig;
-    final isBusy = appState.isLoading;
-    final isAuthenticated = appState.isAuthenticated;
+    final isBusy = appState.isLoading || _deleting;
+    final showAccount =
+        appState.isAuthenticated && !(appState.isAnonymous && widget.linkGuest);
     final strings = stringsFor(ref);
 
     if (_codeSent) {
@@ -82,7 +92,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       appBar: AppTopBar(
         title: appName,
         strings: strings,
-        backPath: _codeSent ? '/auth' : '/splash',
+        backPath: widget.linkGuest ? '/auth' : '/splash',
       ),
       body: PremiumScreen(
         padding: EdgeInsets.fromLTRB(
@@ -106,7 +116,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 24),
-              if (isAuthenticated) ...[
+              if (showAccount) ...[
                 PremiumCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,8 +143,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   style: Theme.of(context).textTheme.titleLarge,
                                 ),
                                 const SizedBox(height: 4),
-                                Text(strings
-                                    .signedInDescription(appState.authEmail)),
+                                Text(appState.isAnonymous
+                                    ? strings.guestSessionDescription
+                                    : strings.signedInDescription(
+                                        appState.authEmail)),
                               ],
                             ),
                           ),
@@ -144,11 +156,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton(
-                          onPressed: () => context.go(
-                            appState.isOnboardingComplete
-                                ? '/dashboard'
-                                : '/onboarding',
-                          ),
+                          onPressed: () => context.go('/dashboard'),
                           child: Text(strings.openProfileOrDashboardButton),
                         ),
                       ),
@@ -161,15 +169,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: OutlinedButton(
                     onPressed: isBusy
                         ? null
-                        : () async {
-                            try {
-                              await controller.signOut();
-                            } catch (error) {
-                              _showMessage(
-                                  strings.verifyCodeErrorMessage(error));
-                            }
-                          },
-                    child: Text(strings.signOutButton),
+                        : appState.isAnonymous
+                            ? () => context.push('/auth?link=1')
+                            : () async {
+                                try {
+                                  await controller.signOut();
+                                } catch (error) {
+                                  _showMessage(
+                                      strings.verifyCodeErrorMessage(error));
+                                }
+                              },
+                    child: Text(appState.isAnonymous
+                        ? strings.linkGuestEmail
+                        : strings.signOutButton),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -196,16 +208,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isConfigured
-                            ? 'Welcome back'
+                        widget.linkGuest
+                            ? strings.linkGuestEmail
                             : strings.welcomeScreenTitle,
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        isConfigured
-                            ? strings.loginDescription
-                            : strings.loginMissingConfig,
+                        widget.linkGuest
+                            ? strings.linkGuestDescription
+                            : isConfigured
+                                ? strings.loginDescription
+                                : strings.loginMissingConfig,
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 20),
@@ -257,18 +271,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         : strings.receiveAccessCodeButton),
                   ),
                 ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () => context.go(
-                      appState.isOnboardingComplete
-                          ? '/dashboard'
-                          : '/onboarding',
-                    ),
-                    child: Text(strings.continueGuest),
-                  ),
-                ),
+                if (!widget.linkGuest) ...[
+                  const SizedBox(height: 12),
+                  const ContinueAsGuestButton(),
+                ],
                 if (_codeSent) ...[
                   const SizedBox(height: 12),
                   SizedBox(
@@ -280,6 +286,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ],
               ],
+              const SizedBox(height: 16),
+              Wrap(
+                children: [
+                  TextButton(
+                    onPressed: () => _openHelpPage('privacy.html'),
+                    child: Text(strings.isEnglish ? 'Privacy' : 'Privacidad'),
+                  ),
+                  TextButton(
+                    onPressed: () => _openHelpPage('support.html'),
+                    child: Text(strings.isEnglish ? 'Support' : 'Soporte'),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -314,7 +333,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: IconButton(
-                    onPressed: isBusy ? null : () => context.go('/auth'),
+                    onPressed: isBusy ? null : () => context.go(_emailFormPath),
                     tooltip: strings.changeEmailButton,
                     style: IconButton.styleFrom(
                       foregroundColor: AppTheme.charcoal,
@@ -430,7 +449,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 12),
                 TextButton(
-                  onPressed: isBusy ? null : () => context.go('/auth'),
+                  onPressed: isBusy ? null : () => context.go(_emailFormPath),
                   style:
                       TextButton.styleFrom(foregroundColor: AppTheme.charcoal),
                   child: Text(strings.changeEmailButton),
@@ -463,7 +482,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final email = _submittedEmail ?? _emailController.text.trim();
 
     try {
-      await controller.sendSignInCode(email);
+      await controller.sendSignInCode(email, linkGuest: widget.linkGuest);
       if (!mounted) {
         return;
       }
@@ -484,7 +503,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     try {
-      await controller.sendSignInCode(email);
+      await controller.sendSignInCode(email, linkGuest: widget.linkGuest);
 
       if (!mounted) {
         return;
@@ -496,7 +515,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         return;
       }
 
-      context.go('/auth/verify?email=${Uri.encodeComponent(email)}');
+      context.go(Uri(path: '/auth/verify', queryParameters: {
+        'email': email,
+        if (widget.linkGuest) 'link': '1',
+      }).toString());
     } catch (error) {
       _showMessage(strings.sendCodeErrorMessage(error));
     }
@@ -518,14 +540,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     try {
-      await controller.verifySignInCode(email: email, token: token);
+      await controller.verifySignInCode(
+        email: email,
+        token: token,
+        linkGuest: widget.linkGuest,
+      );
       if (!mounted) {
         return;
       }
 
       // Auth state refreshes asynchronously; onboarding is valid for new and
       // returning users, and the router redirects completed profiles home.
-      context.go('/onboarding');
+      context.go(widget.linkGuest ? '/dashboard' : '/onboarding');
     } catch (error) {
       if (mounted) {
         setState(
@@ -600,14 +626,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
 
-    if (confirmed != true) {
+    if (confirmed != true || !mounted || _deleting) {
       return;
     }
 
+    final account = ref.read(appStateProvider);
+    final userId = account.userId;
+    if (userId == null) return;
+    setState(() => _deleting = true);
     try {
-      await ref.read(accountDataServiceProvider).deleteMyData();
-      await controller.clearLocalSyncedData();
+      await ref.read(accountDataServiceProvider).deleteAccount();
       await controller.signOut();
+      await controller.clearLocalSyncedData(userId);
       if (!mounted) {
         return;
       }
@@ -615,11 +645,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       context.go('/splash');
     } catch (error) {
       _showMessage(error.toString());
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
   bool _looksLikeEmail(String value) {
     return value.contains('@') && value.contains('.');
+  }
+
+  Future<void> _openHelpPage(String page) async {
+    final url = Uri.https('x11pro.github.io', '/Myfit/$page');
+    try {
+      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // The URL remains available when there is no browser to launch.
+    }
+    _showMessage(url.toString());
   }
 
   void _showMessage(String message) {
